@@ -763,7 +763,7 @@
       <div class="hero-panel">
         <div>
           <div class="pill-row">
-            <span class="pill pill-accent" data-i18n="pill_ver">Релиз v1.0.10 (Beta v1.1.0)</span>
+            <span class="pill pill-accent" data-i18n="pill_ver">Релиз v1.0.10 (Beta v1.1.1)</span>
             <span class="pill" data-i18n="pill_players">2 игрока · LAN / VPN</span>
             <span class="pill">BepInEx 5.4.23.2</span>
             <span class="pill">MIT License</span>
@@ -775,7 +775,7 @@
           <div class="actions">
             <a class="btn btn-primary" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/download/v1.0.10/RatopiaCoop-Installer-v1.0.10.exe" data-i18n="hero_cta_exe">Скачать установщик (.exe)</a>
             <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/download/v1.0.10/RatopiaCoop-Full-BepInEx-v1.0.10.zip" data-i18n="hero_cta_zip">Полный архив (.zip)</a>
-            <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/tag/v1.1.0" data-i18n="hero_cta_rel">Beta v1.1.0 / Все релизы</a>
+            <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/tag/v1.1.1" data-i18n="hero_cta_rel">Beta v1.1.1 / Все релизы</a>
           </div>
         </div>
 
@@ -990,6 +990,14 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
     <section id="changelog" aria-labelledby="changelog-title">
       <h2 id="changelog-title" data-i18n="cl_title">История изменений (Changelog)</h2>
       <details open>
+        <summary data-i18n="cl_111_t">v1.1.1 (Beta) — Фикс рассинхрона в долгих сессиях: болезни, нечистоты и сверка зданий</summary>
+        <ul>
+          <li data-i18n="cl_111_1">Болезни и гигиена жителей (DiseaseLevel 0–3, Cleanliness 0–100) передаются через UnitBrainSnapshot и CitizenSync (0x51), а заражение, лечение и спавн нечистот (ContaminantsSync 0x59, RequestCleanContaminant 0x38) стали авторитетными на хосте.</li>
+          <li data-i18n="cl_111_2">Синхронизация включения зданий и смены рецептов (BuildingControlUI.OnActivationEvent, MasonryInfo.ProductSelect через RequestBuildingAction 0x39).</li>
+          <li data-i18n="cl_111_3">Гибридная фоновая сверка зданий (BuildingBatchSync 0x5A): delta-скан изменений каждые 4 с и полный снэпшот каждые 18 с выравнивают пропущенные/лишние здания, HP, BuildState, флаги активации и рецепты без перезахода.</li>
+        </ul>
+      </details>
+      <details>
         <summary data-i18n="cl_110_t">v1.1.0 (Beta) — Персональный прогресс Второго Игрока (статы, перки, умения, экипировка)</summary>
         <ul>
           <li data-i18n="cl_110_1">Прогресс Королевы-клиента привязан к каждому миру (Seed + название королевства) в отдельном файле хоста без изменения ванильных сейвов .dat и синхронизируется по сети через PlayerProgressSync (0x28).</li>
@@ -1103,13 +1111,13 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           nav_install: "Установка",
           nav_changelog: "Changelog",
           nav_faq: "FAQ",
-          pill_ver: "Релиз v1.0.10 (Beta v1.1.0)",
+          pill_ver: "Релиз v1.0.10 (Beta v1.1.1)",
           pill_players: "2 игрока · LAN / VPN",
           hero_title: "Ратопия Кооп (Ratopia Co-op Mod) — мультиплеер на 2 игроков",
           hero_lead: "Кооперативный мод для игры Ратопия (Ratopia), позволяющий играть вдвоём в реальном времени по локальной сети (LAN) или через интернет (Radmin VPN, Hamachi, Tailscale, прямой IP на UDP порту 7777).",
           hero_cta_exe: "Скачать установщик (.exe)",
           hero_cta_zip: "Полный архив (.zip)",
-          hero_cta_rel: "Beta v1.1.0 / Все релизы",
+          hero_cta_rel: "Beta v1.1.1 / Все релизы",
           specs_title: "Параметры сети и игры",
           spec_players_k: "Королевы",
           spec_players_v: "Хост (777) + Клиент (778)",
@@ -1169,6 +1177,10 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           ctrl_r3: "Возродить павшего союзника рядом (удерживать / взаимодействовать)",
           build_cap: "Сборка из исходников (.NET SDK 6.0+):",
           cl_title: "История изменений (Changelog)",
+          cl_111_t: "v1.1.1 (Beta) — Фикс рассинхрона в долгих сессиях: болезни, нечистоты и сверка зданий",
+          cl_111_1: "Болезни и гигиена жителей (DiseaseLevel 0–3, Cleanliness 0–100) передаются через UnitBrainSnapshot и CitizenSync (0x51), а заражение, лечение и спавн нечистот (ContaminantsSync 0x59, RequestCleanContaminant 0x38) стали авторитетными на хосте.",
+          cl_111_2: "Синхронизация включения зданий и смены рецептов (BuildingControlUI.OnActivationEvent, MasonryInfo.ProductSelect через RequestBuildingAction 0x39).",
+          cl_111_3: "Гибридная фоновая сверка зданий (BuildingBatchSync 0x5A): delta-скан изменений каждые 4 с и полный снэпшот каждые 18 с выравнивают пропущенные/лишние здания, HP, BuildState, флаги активации и рецепты без перезахода.",
           cl_110_t: "v1.1.0 (Beta) — Персональный прогресс Второго Игрока (статы, перки, умения, экипировка)",
           cl_110_1: "Прогресс Королевы-клиента привязан к каждому миру (Seed + название королевства) в отдельном файле хоста без изменения ванильных сейвов .dat и синхронизируется по сети через PlayerProgressSync (0x28).",
           cl_110_2: "Новый P2 стартует с базовыми статами (3/3/3) и очками способностей (Процветание - 1), а при каждом повышении уровня процветания мира клиент получает +1 очко перков.",
@@ -1223,13 +1235,13 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           nav_install: "Install",
           nav_changelog: "Changelog",
           nav_faq: "FAQ",
-          pill_ver: "Release v1.0.10 (Beta v1.1.0)",
+          pill_ver: "Release v1.0.10 (Beta v1.1.1)",
           pill_players: "2 Players · LAN / VPN",
           hero_title: "Ratopia Co-op Mod — Real-Time 2-Player Multiplayer",
           hero_lead: "Cooperative multiplayer mod for Ratopia (Cassel Games) enabling 2-player gameplay over LAN, virtual LAN tools (Radmin VPN, Hamachi, ZeroTier, Tailscale), or direct IP on UDP port 7777.",
           hero_cta_exe: "Download Installer (.exe)",
           hero_cta_zip: "Full BepInEx Pack (.zip)",
-          hero_cta_rel: "Beta v1.1.0 / All Releases",
+          hero_cta_rel: "Beta v1.1.1 / All Releases",
           specs_title: "Technical & Network Specs",
           spec_players_k: "Queens",
           spec_players_v: "Host (777) + Client (778)",
@@ -1289,6 +1301,10 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           ctrl_r3: "Revive a downed partner when standing nearby",
           build_cap: "Build from source (.NET SDK 6.0+):",
           cl_title: "Changelog",
+          cl_111_t: "v1.1.1 (Beta) — Long-session drift fix: citizen diseases, contaminants & hybrid building sync",
+          cl_111_1: "Synced citizen DiseaseLevel (0–3) and Cleanliness (0–100) via UnitBrainSnapshot and CitizenSync (0x51), and made infection/cure plus floor Contaminants spawning/cleanup Host-authoritative (ContaminantsSync 0x59, RequestCleanContaminant 0x38).",
+          cl_111_2: "Replicated live BuildingControlUI.OnActivationEvent toggles and MasonryInfo.ProductSelect recipe changes via RequestBuildingAction (0x39).",
+          cl_111_3: "Added hybrid background building reconciliation (BuildingBatchSync 0x5A): a 4s delta scan plus 18s full chunked snapshot heals missing/ghost buildings, HP, BuildState, activation flags, and selected recipes without rejoining.",
           cl_110_t: "v1.1.0 (Beta) — Per-world Player 2 persistence (stats, perks, skills & equipment)",
           cl_110_1: "Client Queen progress is saved per kingdom (Seed + Kingdom name) in a host sidecar file without altering vanilla .dat saves and synced live over PlayerProgressSync (0x28).",
           cl_110_2: "Fresh Player 2 joins start at 3/3/3 base attributes with (ProsperityLevel - 1) catch-up perk points and gain +1 perk point on every Prosperity level-up.",
@@ -1343,13 +1359,13 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           nav_install: "安装教程",
           nav_changelog: "更新日志",
           nav_faq: "常见问题",
-          pill_ver: "版本 v1.0.10 (测试版 v1.1.0)",
+          pill_ver: "版本 v1.0.10 (测试版 v1.1.1)",
           pill_players: "双人合作 · 局域网 / VPN",
           hero_title: "Ratopia 鼠托邦双人联机模组 (Co-op Mod)",
           hero_lead: "专为生存城市建造游戏《鼠托邦 (Ratopia)》打造的双人实时合作联机模组。支持局域网 (LAN)、虚拟局域网 (Radmin VPN / Hamachi / ZeroTier / Tailscale) 或公网直连（UDP 端口 7777）。",
           hero_cta_exe: "下载自动安装器 (.exe)",
           hero_cta_zip: "下载完整整合包 (.zip)",
-          hero_cta_rel: "Beta v1.1.0 / 全部版本",
+          hero_cta_rel: "Beta v1.1.1 / 全部版本",
           specs_title: "联机与技术规格",
           spec_players_k: "双女王系统",
           spec_players_v: "主机 (777) + 客户端 (778)",
@@ -1409,6 +1425,10 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           ctrl_r3: "靠近倒地队友时救援复活",
           build_cap: "从源码编译（需要 .NET SDK 6.0+）：",
           cl_title: "更新日志 (Changelog)",
+          cl_111_t: "v1.1.1 (Beta) — 长时间联机防漂移修复：鼠民疾病、地面污物与建筑混合对账同步",
+          cl_111_1: "通过 UnitBrainSnapshot 与 CitizenSync (0x51) 同步鼠民疾病等级 (0–3) 与清洁度 (0–100)，并由主机权威控制感染/治愈及地面污物生成清理 (ContaminantsSync 0x59、RequestCleanContaminant 0x38)。",
+          cl_111_2: "实时同步建筑开关与配方切换 (BuildingControlUI.OnActivationEvent、MasonryInfo.ProductSelect，通过 RequestBuildingAction 0x39)。",
+          cl_111_3: "新增混合后台建筑对账 (BuildingBatchSync 0x5A)：每 4 秒增量扫描加上每 18 秒全量分块快照，无需重连即可修复漏刷/幽灵建筑、生命值、建造状态、启用开关与配方。",
           cl_110_t: "v1.1.0 (Beta) — 二号玩家跨存档分世界持久化（属性、天赋、技能与装备）",
           cl_110_1: "客户端女王进度按王国（Seed + 王国名称）保存在主机独立旁路文件中，不改动原版 .dat 存档结构，并通过 PlayerProgressSync (0x28) 实时双向同步。",
           cl_110_2: "新加入的二号玩家以基础属性 (3/3/3) 起步并立即获得 (繁荣度等级 - 1) 个追赶天赋点；此后世界繁荣度每升 1 级，客户端自动获得 +1 天赋点。",
