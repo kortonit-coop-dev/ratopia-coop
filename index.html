@@ -763,7 +763,7 @@
       <div class="hero-panel">
         <div>
           <div class="pill-row">
-            <span class="pill pill-accent" data-i18n="pill_ver">Релиз v1.0.10</span>
+            <span class="pill pill-accent" data-i18n="pill_ver">Релиз v1.0.10 (Beta v1.1.0)</span>
             <span class="pill" data-i18n="pill_players">2 игрока · LAN / VPN</span>
             <span class="pill">BepInEx 5.4.23.2</span>
             <span class="pill">MIT License</span>
@@ -775,7 +775,7 @@
           <div class="actions">
             <a class="btn btn-primary" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/download/v1.0.10/RatopiaCoop-Installer-v1.0.10.exe" data-i18n="hero_cta_exe">Скачать установщик (.exe)</a>
             <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/download/v1.0.10/RatopiaCoop-Full-BepInEx-v1.0.10.zip" data-i18n="hero_cta_zip">Полный архив (.zip)</a>
-            <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/tag/v1.0.10" data-i18n="hero_cta_rel">Все файлы на GitHub</a>
+            <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/tag/v1.1.0" data-i18n="hero_cta_rel">Beta v1.1.0 / Все релизы</a>
           </div>
         </div>
 
@@ -990,6 +990,14 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
     <section id="changelog" aria-labelledby="changelog-title">
       <h2 id="changelog-title" data-i18n="cl_title">История изменений (Changelog)</h2>
       <details open>
+        <summary data-i18n="cl_110_t">v1.1.0 (Beta) — Персональный прогресс Второго Игрока (статы, перки, умения, экипировка)</summary>
+        <ul>
+          <li data-i18n="cl_110_1">Прогресс Королевы-клиента привязан к каждому миру (Seed + название королевства) в отдельном файле хоста без изменения ванильных сейвов .dat и синхронизируется по сети через PlayerProgressSync (0x28).</li>
+          <li data-i18n="cl_110_2">Новый P2 стартует с базовыми статами (3/3/3) и очками способностей (Процветание - 1), а при каждом повышении уровня процветания мира клиент получает +1 очко перков.</li>
+          <li data-i18n="cl_110_3">Сохраняются и восстанавливаются вложенные статы, пассивные перки, открытые и надетые оружие, одежда и аксессуары, а также текущие HP и усталость (изоляция Awake/Start у P2 и сохранение при выходе/сейве/дисконнекте).</li>
+        </ul>
+      </details>
+      <details>
         <summary data-i18n="cl_1010_t">v1.0.10 — Совместимость с Ratopia 1.0.0600 (поломка блоков — Issue #1)</summary>
         <ul>
           <li data-i18n="cl_1010_1">Исправлена ошибка MissingMethodException при разрушении цельных блоков на Ratopia 1.0.0600 (блок больше не зависает на 1 ударе у напарника): вызов C_Tile.DestroyTile переведён на динамический InvokeDestroyTile.</li>
@@ -1095,13 +1103,13 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           nav_install: "Установка",
           nav_changelog: "Changelog",
           nav_faq: "FAQ",
-          pill_ver: "Релиз v1.0.10",
+          pill_ver: "Релиз v1.0.10 (Beta v1.1.0)",
           pill_players: "2 игрока · LAN / VPN",
           hero_title: "Ратопия Кооп (Ratopia Co-op Mod) — мультиплеер на 2 игроков",
           hero_lead: "Кооперативный мод для игры Ратопия (Ratopia), позволяющий играть вдвоём в реальном времени по локальной сети (LAN) или через интернет (Radmin VPN, Hamachi, Tailscale, прямой IP на UDP порту 7777).",
           hero_cta_exe: "Скачать установщик (.exe)",
           hero_cta_zip: "Полный архив (.zip)",
-          hero_cta_rel: "Все файлы на GitHub",
+          hero_cta_rel: "Beta v1.1.0 / Все релизы",
           specs_title: "Параметры сети и игры",
           spec_players_k: "Королевы",
           spec_players_v: "Хост (777) + Клиент (778)",
@@ -1161,6 +1169,10 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           ctrl_r3: "Возродить павшего союзника рядом (удерживать / взаимодействовать)",
           build_cap: "Сборка из исходников (.NET SDK 6.0+):",
           cl_title: "История изменений (Changelog)",
+          cl_110_t: "v1.1.0 (Beta) — Персональный прогресс Второго Игрока (статы, перки, умения, экипировка)",
+          cl_110_1: "Прогресс Королевы-клиента привязан к каждому миру (Seed + название королевства) в отдельном файле хоста без изменения ванильных сейвов .dat и синхронизируется по сети через PlayerProgressSync (0x28).",
+          cl_110_2: "Новый P2 стартует с базовыми статами (3/3/3) и очками способностей (Процветание - 1), а при каждом повышении уровня процветания мира клиент получает +1 очко перков.",
+          cl_110_3: "Сохраняются и восстанавливаются вложенные статы, пассивные перки, открытые и надетые оружие, одежда и аксессуары, а также текущие HP и усталость (изоляция Awake/Start у P2 и сохранение при выходе/сейве/дисконнекте).",
           cl_1010_t: "v1.0.10 — Совместимость с Ratopia 1.0.0600 (поломка блоков — Issue #1)",
           cl_1010_1: "Исправлена ошибка MissingMethodException при разрушении цельных блоков на Ratopia 1.0.0600 (блок больше не зависает на 1 ударе у напарника): вызов C_Tile.DestroyTile переведён на динамический InvokeDestroyTile.",
           cl_1010_2: "Патч LoadMenuUI.OnLegacyLoadEvent вынесен в опциональный LegacyLoadMenuGuardPatch, чтобы WorldLoadGuardPatches не падал в новых версиях игры.",
@@ -1211,13 +1223,13 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           nav_install: "Install",
           nav_changelog: "Changelog",
           nav_faq: "FAQ",
-          pill_ver: "Release v1.0.10",
+          pill_ver: "Release v1.0.10 (Beta v1.1.0)",
           pill_players: "2 Players · LAN / VPN",
           hero_title: "Ratopia Co-op Mod — Real-Time 2-Player Multiplayer",
           hero_lead: "Cooperative multiplayer mod for Ratopia (Cassel Games) enabling 2-player gameplay over LAN, virtual LAN tools (Radmin VPN, Hamachi, ZeroTier, Tailscale), or direct IP on UDP port 7777.",
           hero_cta_exe: "Download Installer (.exe)",
           hero_cta_zip: "Full BepInEx Pack (.zip)",
-          hero_cta_rel: "All Files on GitHub",
+          hero_cta_rel: "Beta v1.1.0 / All Releases",
           specs_title: "Technical & Network Specs",
           spec_players_k: "Queens",
           spec_players_v: "Host (777) + Client (778)",
@@ -1277,6 +1289,10 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           ctrl_r3: "Revive a downed partner when standing nearby",
           build_cap: "Build from source (.NET SDK 6.0+):",
           cl_title: "Changelog",
+          cl_110_t: "v1.1.0 (Beta) — Per-world Player 2 persistence (stats, perks, skills & equipment)",
+          cl_110_1: "Client Queen progress is saved per kingdom (Seed + Kingdom name) in a host sidecar file without altering vanilla .dat saves and synced live over PlayerProgressSync (0x28).",
+          cl_110_2: "Fresh Player 2 joins start at 3/3/3 base attributes with (ProsperityLevel - 1) catch-up perk points and gain +1 perk point on every Prosperity level-up.",
+          cl_110_3: "Saves and restores spent attributes, unlocked passive skills, unlocked & equipped weapons, clothes and accessories, plus current HP and fatigue (with Awake/Start isolation and save/quit/disconnect flush).",
           cl_1010_t: "v1.0.10 — Ratopia 1.0.0600 compatibility (block destruction fix — Issue #1)",
           cl_1010_1: "Fixed MissingMethodException when destroying solid blocks on Ratopia 1.0.0600 (blocks no longer stay at 1 hit on the peer): replaced direct C_Tile.DestroyTile calls with dynamic InvokeDestroyTile.",
           cl_1010_2: "Isolated LoadMenuUI.OnLegacyLoadEvent into optional LegacyLoadMenuGuardPatch via TargetMethods() so WorldLoadGuardPatches applies cleanly on newer game builds.",
@@ -1327,13 +1343,13 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           nav_install: "安装教程",
           nav_changelog: "更新日志",
           nav_faq: "常见问题",
-          pill_ver: "版本 v1.0.10",
+          pill_ver: "版本 v1.0.10 (测试版 v1.1.0)",
           pill_players: "双人合作 · 局域网 / VPN",
           hero_title: "Ratopia 鼠托邦双人联机模组 (Co-op Mod)",
           hero_lead: "专为生存城市建造游戏《鼠托邦 (Ratopia)》打造的双人实时合作联机模组。支持局域网 (LAN)、虚拟局域网 (Radmin VPN / Hamachi / ZeroTier / Tailscale) 或公网直连（UDP 端口 7777）。",
           hero_cta_exe: "下载自动安装器 (.exe)",
           hero_cta_zip: "下载完整整合包 (.zip)",
-          hero_cta_rel: "GitHub 全部下载",
+          hero_cta_rel: "Beta v1.1.0 / 全部版本",
           specs_title: "联机与技术规格",
           spec_players_k: "双女王系统",
           spec_players_v: "主机 (777) + 客户端 (778)",
@@ -1393,6 +1409,10 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           ctrl_r3: "靠近倒地队友时救援复活",
           build_cap: "从源码编译（需要 .NET SDK 6.0+）：",
           cl_title: "更新日志 (Changelog)",
+          cl_110_t: "v1.1.0 (Beta) — 二号玩家跨存档分世界持久化（属性、天赋、技能与装备）",
+          cl_110_1: "客户端女王进度按王国（Seed + 王国名称）保存在主机独立旁路文件中，不改动原版 .dat 存档结构，并通过 PlayerProgressSync (0x28) 实时双向同步。",
+          cl_110_2: "新加入的二号玩家以基础属性 (3/3/3) 起步并立即获得 (繁荣度等级 - 1) 个追赶天赋点；此后世界繁荣度每升 1 级，客户端自动获得 +1 天赋点。",
+          cl_110_3: "完整保留已加点属性、已解锁被动天赋、已解锁并装备的武器/服装/饰品以及当前生命值与疲劳度（隔离 P2 的 Awake/Start 并在保存/退出/断线时落盘）。",
           cl_1010_t: "v1.0.10 — 兼容 Ratopia 1.0.0600（修复实心方块破坏不同步 — Issue #1）",
           cl_1010_1: "修复在 Ratopia 1.0.0600 上破坏方块报错 MissingMethodException 导致另一端残余 1 滴血的问题：通过动态反射 InvokeDestroyTile 兼容新版 C_Tile.DestroyTile 签名。",
           cl_1010_2: "将 LoadMenuUI.OnLegacyLoadEvent 拆分为可选补丁 LegacyLoadMenuGuardPatch，避免 WorldLoadGuardPatches 在新版游戏中失效。",
