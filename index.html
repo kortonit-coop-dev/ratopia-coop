@@ -763,7 +763,7 @@
       <div class="hero-panel">
         <div>
           <div class="pill-row">
-            <span class="pill pill-accent" data-i18n="pill_ver">Релиз v1.1.2 (Pre-release v1.2.0)</span>
+            <span class="pill pill-accent" data-i18n="pill_ver">Релиз v1.1.2 (Pre-release v1.2.1)</span>
             <span class="pill" data-i18n="pill_players">2 игрока · LAN / VPN</span>
             <span class="pill">BepInEx 5.4.23.2</span>
             <span class="pill">MIT License</span>
@@ -775,7 +775,7 @@
           <div class="actions">
             <a class="btn btn-primary" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/download/v1.1.2/RatopiaCoop-Installer-v1.1.2.exe" data-i18n="hero_cta_exe">Скачать установщик (.exe)</a>
             <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/download/v1.1.2/RatopiaCoop-Full-BepInEx-v1.1.2.zip" data-i18n="hero_cta_zip">Полный архив (.zip)</a>
-            <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/tag/v1.2.0" data-i18n="hero_cta_rel">Pre-release v1.2.0 / Все релизы</a>
+            <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/tag/v1.2.1" data-i18n="hero_cta_rel">Pre-release v1.2.1 / Все релизы</a>
           </div>
         </div>
 
@@ -990,6 +990,14 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
     <section id="changelog" aria-labelledby="changelog-title">
       <h2 id="changelog-title" data-i18n="cl_title">История изменений (Changelog)</h2>
       <details open>
+        <summary data-i18n="cl_121_t">v1.2.1 (Pre-release) — Исправление 23 багов из Issue #6 (законы, HUD, наука, погода, храмы, тюрьмы, враги)</summary>
+        <ul>
+          <li data-i18n="cl_121_1">Законы, налоги, процветание и HUD: убран баг с пропаданием HUD после выхода из PolicyUI; клиенту добавлен просмотр законов и сбор налогов (RequestTaxCollect 0x2B), синхронизированы PolicySync (0x61), ProsRewardSync (0x62), разблокировки построек на новом уровне и баланс/налоги жителей.</li>
+          <li data-i18n="cl_121_2">Наука, погода, смена дня и мастерские: добавлены ResearchQueueSync (0x5F), синхронизация WeatherState / DarkCloud в TimeSync, защита ProcessDayChange от пустых/битых животных, фикс рецептов мастерской (MasonryInfo / BI_MasonryUI) и сверка MasterId / UnitUnBatch.</li>
+          <li data-i18n="cl_121_3">Скиллы храмов, оружие, тюрьмы и подклассы врагов (UnitBrain v1.2.1): тотемы навыков и панель UI_SkillKey работают у клиента, починено снятие оружия, смерть подклассов врагов (Overlord и др.), анимации охотников, навесы Canopy, выход из травм, освобождение из тюрем и скрытие трупов в могилах.</li>
+        </ul>
+      </details>
+      <details>
         <summary data-i18n="cl_120_t">v1.2.0 (Pre-release) — Смерть животных, снос обоев/блоков, все сундуки и уникальные здания</summary>
         <ul>
           <li data-i18n="cl_120_1">Животные (AnimalDeath 0x5D): убитые и разделанные звери корректно исчезают на клиенте без зависаний и дублей лута; убран лимит на 60 животных и покрыты все подклассы AnimalBody.</li>
@@ -1127,13 +1135,13 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           nav_install: "Установка",
           nav_changelog: "Changelog",
           nav_faq: "FAQ",
-          pill_ver: "Релиз v1.1.2 (Pre-release v1.2.0)",
+          pill_ver: "Релиз v1.1.2 (Pre-release v1.2.1)",
           pill_players: "2 игрока · LAN / VPN",
           hero_title: "Ратопия Кооп (Ratopia Co-op Mod) — мультиплеер на 2 игроков",
           hero_lead: "Кооперативный мод для игры Ратопия (Ratopia), позволяющий играть вдвоём в реальном времени по локальной сети (LAN) или через интернет (Radmin VPN, Hamachi, Tailscale, прямой IP на UDP порту 7777).",
           hero_cta_exe: "Скачать установщик (.exe)",
           hero_cta_zip: "Полный архив (.zip)",
-          hero_cta_rel: "Pre-release v1.2.0 / Все релизы",
+          hero_cta_rel: "Pre-release v1.2.1 / Все релизы",
           specs_title: "Параметры сети и игры",
           spec_players_k: "Королевы",
           spec_players_v: "Хост (777) + Клиент (778)",
@@ -1193,6 +1201,10 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           ctrl_r3: "Возродить павшего союзника рядом (удерживать / взаимодействовать)",
           build_cap: "Сборка из исходников (.NET SDK 6.0+):",
           cl_title: "История изменений (Changelog)",
+          cl_121_t: "v1.2.1 (Pre-release) — Исправление 23 багов из Issue #6 (законы, HUD, наука, погода, храмы, тюрьмы, враги)",
+          cl_121_1: "Законы, налоги, процветание и HUD: убран баг с пропаданием HUD после выхода из PolicyUI; клиенту добавлен просмотр законов и сбор налогов (RequestTaxCollect 0x2B), синхронизированы PolicySync (0x61), ProsRewardSync (0x62), разблокировки построек на новом уровне и баланс/налоги жителей.",
+          cl_121_2: "Наука, погода, смена дня и мастерские: добавлены ResearchQueueSync (0x5F), синхронизация WeatherState / DarkCloud в TimeSync, защита ProcessDayChange от пустых/битых животных, фикс рецептов мастерской (MasonryInfo / BI_MasonryUI) и сверка MasterId / UnitUnBatch.",
+          cl_121_3: "Скиллы храмов, оружие, тюрьмы и подклассы врагов (UnitBrain v1.2.1): тотемы навыков и панель UI_SkillKey работают у клиента, починено снятие оружия, смерть подклассов врагов (Overlord и др.), анимации охотников, навесы Canopy, выход из травм, освобождение из тюрем и скрытие трупов в могилах.",
           cl_120_t: "v1.2.0 (Pre-release) — Смерть животных, снос обоев/блоков, все сундуки и уникальные здания",
           cl_120_1: "Животные (AnimalDeath 0x5D): убитые и разделанные звери корректно исчезают на клиенте без зависаний и дублей лута; убран лимит на 60 животных и покрыты все подклассы AnimalBody.",
           cl_120_2: "Обои, снос блоков и сундуки: исправлен снос Building_Wallpaper, ручная разборка тайлов клиентом (RequestTileDemolition 0x3A), очистка зависших меток WorkMark/GatherMark и поиск всех сундуков/заводов по координатам и типу здания.",
@@ -1259,13 +1271,13 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           nav_install: "Install",
           nav_changelog: "Changelog",
           nav_faq: "FAQ",
-          pill_ver: "Release v1.1.2 (Pre-release v1.2.0)",
+          pill_ver: "Release v1.1.2 (Pre-release v1.2.1)",
           pill_players: "2 Players · LAN / VPN",
           hero_title: "Ratopia Co-op Mod — Real-Time 2-Player Multiplayer",
           hero_lead: "Cooperative multiplayer mod for Ratopia (Cassel Games) enabling 2-player gameplay over LAN, virtual LAN tools (Radmin VPN, Hamachi, ZeroTier, Tailscale), or direct IP on UDP port 7777.",
           hero_cta_exe: "Download Installer (.exe)",
           hero_cta_zip: "Full BepInEx Pack (.zip)",
-          hero_cta_rel: "Pre-release v1.2.0 / All Releases",
+          hero_cta_rel: "Pre-release v1.2.1 / All Releases",
           specs_title: "Technical & Network Specs",
           spec_players_k: "Queens",
           spec_players_v: "Host (777) + Client (778)",
@@ -1325,6 +1337,10 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           ctrl_r3: "Revive a downed partner when standing nearby",
           build_cap: "Build from source (.NET SDK 6.0+):",
           cl_title: "Changelog",
+          cl_121_t: "v1.2.1 (Pre-release) — 23 Bug Fixes from Issue #6 (Policies, HUD, Research, Weather, Shrines, Prisons, Enemies)",
+          cl_121_1: "Policies, taxes, prosperity & HUD: fixed permanent HUD loss on PolicyUI exit, added Client read-only PolicyUI & TaxExecution (RequestTaxCollect 0x2B), PolicySync (0x61), ProsRewardSync (0x62), Prosperity building unlocks, and citizen gold/grade/tax sync.",
+          cl_121_2: "Research queues, weather, day rollover & workshops: added ResearchQueueSync (0x5F), Host WeatherState/DarkCloud sync, ProcessDayChange null-animal safety, cross-version MasonryInfo/BI_MasonryUI recipe fix, MasterId reconciliation, and UnitUnBatch.",
+          cl_121_3: "Shrines, weapons, prisons & enemy subclasses (UnitBrain v1.2.1): fixed Client SkillTotem & UI_SkillKey targeting, Queen sheathed weapon visuals, Overlord/subclass deaths, hunter attack animations, Canopy carry, healed injury outlines, prison release, and grave corpse hiding.",
           cl_120_t: "v1.2.0 (Pre-release) — Animal death, wallpaper/tile demolition, non-main chests & unique buildings",
           cl_120_1: "Animals (AnimalDeath 0x5D): hunted and harvested animals now play death and despawn cleanly on Client without frozen puppets or duplicate loot; lifted the 60-animal sync cap and covered all AnimalBody subclasses.",
           cl_120_2: "Wallpapers, tile demolition & chests: fixed Building_Wallpaper demolition loot, added RequestTileDemolition (0x3A), purged orphan WorkMark/List_GatherMark sprites, and matched storage chests/factories by world coordinates and building type.",
@@ -1391,13 +1407,13 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           nav_install: "安装教程",
           nav_changelog: "更新日志",
           nav_faq: "常见问题",
-          pill_ver: "版本 v1.1.2 (测试版 v1.2.0)",
+          pill_ver: "版本 v1.1.2 (测试版 v1.2.1)",
           pill_players: "双人合作 · 局域网 / VPN",
           hero_title: "Ratopia 鼠托邦双人联机模组 (Co-op Mod)",
           hero_lead: "专为生存城市建造游戏《鼠托邦 (Ratopia)》打造的双人实时合作联机模组。支持局域网 (LAN)、虚拟局域网 (Radmin VPN / Hamachi / ZeroTier / Tailscale) 或公网直连（UDP 端口 7777）。",
           hero_cta_exe: "下载自动安装器 (.exe)",
           hero_cta_zip: "下载完整整合包 (.zip)",
-          hero_cta_rel: "Pre-release v1.2.0 / 全部版本",
+          hero_cta_rel: "Pre-release v1.2.1 / 全部版本",
           specs_title: "联机与技术规格",
           spec_players_k: "双女王系统",
           spec_players_v: "主机 (777) + 客户端 (778)",
@@ -1457,6 +1473,10 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           ctrl_r3: "靠近倒地队友时救援复活",
           build_cap: "从源码编译（需要 .NET SDK 6.0+）：",
           cl_title: "更新日志 (Changelog)",
+          cl_121_t: "v1.2.1 (Pre-release) — 修复 Issue #6 的 23 项问题（法案、HUD、科研、天气、神龛、监狱与敌人）",
+          cl_121_1: "法案、税收、繁荣度与 HUD：修复关闭 PolicyUI 后 HUD 永久消失的问题；开放客户端只读查看法案与征税 (RequestTaxCollect 0x2B)，并同步 PolicySync (0x61)、ProsRewardSync (0x62)、繁荣度建筑解锁及鼠民金币/阶层/待缴税额。",
+          cl_121_2: "科研队列、天气、换日防护与工坊：新增 ResearchQueueSync (0x5F)、天气与黑云同步、换日空动物防护、兼容双版本的工坊配方修复 (MasonryInfo / BI_MasonryUI) 以及工作分配 MasterId / UnitUnBatch 同步。",
+          cl_121_3: "神龛技能、武器、监狱与全敌人子类 (UnitBrain v1.2.1)：修复客户端 SkillTotem 与 UI_SkillKey 释放目标、女王收刀贴图、Overlord 等敌人子类死亡、猎人攻击动画、雨棚搬运、伤病轮廓清除、出狱与墓碑隐匿遗体。",
           cl_120_t: "v1.2.0 (Pre-release) — 动物死亡同步、墙纸/方块拆除、全箱子与特殊建筑同步",
           cl_120_1: "动物同步 (AnimalDeath 0x5D)：修复客户端被猎杀或采集的动物僵直不消失和重复掉落的问题，解除 60 只同步上限并覆盖所有 AnimalBody 子类。",
           cl_120_2: "墙纸、拆块与全储物箱：修复 Building_Wallpaper 拆除掉落、支持客户端手动拆除方块 (RequestTileDemolition 0x3A)、清理残留 WorkMark/GatherMark 标记，并按坐标与建筑类型精确匹配非主仓库与工厂。",
