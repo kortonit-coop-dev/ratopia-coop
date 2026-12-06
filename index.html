@@ -763,7 +763,7 @@
       <div class="hero-panel">
         <div>
           <div class="pill-row">
-            <span class="pill pill-accent" data-i18n="pill_ver">Релиз v1.1.2</span>
+            <span class="pill pill-accent" data-i18n="pill_ver">Релиз v1.1.2 (Pre-release v1.2.0)</span>
             <span class="pill" data-i18n="pill_players">2 игрока · LAN / VPN</span>
             <span class="pill">BepInEx 5.4.23.2</span>
             <span class="pill">MIT License</span>
@@ -775,7 +775,7 @@
           <div class="actions">
             <a class="btn btn-primary" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/download/v1.1.2/RatopiaCoop-Installer-v1.1.2.exe" data-i18n="hero_cta_exe">Скачать установщик (.exe)</a>
             <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/download/v1.1.2/RatopiaCoop-Full-BepInEx-v1.1.2.zip" data-i18n="hero_cta_zip">Полный архив (.zip)</a>
-            <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/tag/v1.1.2" data-i18n="hero_cta_rel">Все файлы на GitHub</a>
+            <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/tag/v1.2.0" data-i18n="hero_cta_rel">Pre-release v1.2.0 / Все релизы</a>
           </div>
         </div>
 
@@ -990,6 +990,14 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
     <section id="changelog" aria-labelledby="changelog-title">
       <h2 id="changelog-title" data-i18n="cl_title">История изменений (Changelog)</h2>
       <details open>
+        <summary data-i18n="cl_120_t">v1.2.0 (Pre-release) — Смерть животных, снос обоев/блоков, все сундуки и уникальные здания</summary>
+        <ul>
+          <li data-i18n="cl_120_1">Животные (AnimalDeath 0x5D): убитые и разделанные звери корректно исчезают на клиенте без зависаний и дублей лута; убран лимит на 60 животных и покрыты все подклассы AnimalBody.</li>
+          <li data-i18n="cl_120_2">Обои, снос блоков и сундуки: исправлен снос Building_Wallpaper, ручная разборка тайлов клиентом (RequestTileDemolition 0x3A), очистка зависших меток WorkMark/GatherMark и поиск всех сундуков/заводов по координатам и типу здания.</li>
+          <li data-i18n="cl_120_3">Уникальные постройки и перенос жителей: синхронизация связок логистики и дверей (RequestBuildingLink 0x3B / BuildingLinkSync 0x5E), посадки в тюрьму/дома/крематорий, туалетного столика и уникальных слотов второй Королевы, плюс защита [Host Only].</li>
+        </ul>
+      </details>
+      <details>
         <summary data-i18n="cl_112_t">v1.1.2 — Жизненный цикл жителей, смерть/могилы, защита протокола v2 и все улучшения 1.1.0–1.1.1</summary>
         <ul>
           <li data-i18n="cl_112_1">Идентичность, статусы и смерть жителей: добавлены UnitIdentitySync (0x5B), UnitDeathEvent (0x5C) и StateFlags (Dead, Rebellion, RebellionSign, Criminal, Injury) в UnitBrainSnapshot; хост полностью контролирует восстания, криминал и смерть жителей.</li>
@@ -1119,13 +1127,13 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           nav_install: "Установка",
           nav_changelog: "Changelog",
           nav_faq: "FAQ",
-          pill_ver: "Релиз v1.1.2",
+          pill_ver: "Релиз v1.1.2 (Pre-release v1.2.0)",
           pill_players: "2 игрока · LAN / VPN",
           hero_title: "Ратопия Кооп (Ratopia Co-op Mod) — мультиплеер на 2 игроков",
           hero_lead: "Кооперативный мод для игры Ратопия (Ratopia), позволяющий играть вдвоём в реальном времени по локальной сети (LAN) или через интернет (Radmin VPN, Hamachi, Tailscale, прямой IP на UDP порту 7777).",
           hero_cta_exe: "Скачать установщик (.exe)",
           hero_cta_zip: "Полный архив (.zip)",
-          hero_cta_rel: "Все файлы на GitHub",
+          hero_cta_rel: "Pre-release v1.2.0 / Все релизы",
           specs_title: "Параметры сети и игры",
           spec_players_k: "Королевы",
           spec_players_v: "Хост (777) + Клиент (778)",
@@ -1185,6 +1193,10 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           ctrl_r3: "Возродить павшего союзника рядом (удерживать / взаимодействовать)",
           build_cap: "Сборка из исходников (.NET SDK 6.0+):",
           cl_title: "История изменений (Changelog)",
+          cl_120_t: "v1.2.0 (Pre-release) — Смерть животных, снос обоев/блоков, все сундуки и уникальные здания",
+          cl_120_1: "Животные (AnimalDeath 0x5D): убитые и разделанные звери корректно исчезают на клиенте без зависаний и дублей лута; убран лимит на 60 животных и покрыты все подклассы AnimalBody.",
+          cl_120_2: "Обои, снос блоков и сундуки: исправлен снос Building_Wallpaper, ручная разборка тайлов клиентом (RequestTileDemolition 0x3A), очистка зависших меток WorkMark/GatherMark и поиск всех сундуков/заводов по координатам и типу здания.",
+          cl_120_3: "Уникальные постройки и перенос жителей: синхронизация связок логистики и дверей (RequestBuildingLink 0x3B / BuildingLinkSync 0x5E), посадки в тюрьму/дома/крематорий, туалетного столика и уникальных слотов второй Королевы, плюс защита [Host Only].",
           cl_112_t: "v1.1.2 — Жизненный цикл жителей, смерть/могилы, защита протокола v2 и все улучшения 1.1.0–1.1.1",
           cl_112_1: "Идентичность, статусы и смерть жителей: добавлены UnitIdentitySync (0x5B), UnitDeathEvent (0x5C) и StateFlags (Dead, Rebellion, RebellionSign, Criminal, Injury) в UnitBrainSnapshot; хост полностью контролирует восстания, криминал и смерть жителей.",
           cl_112_2: "Перенос тел и похороны: пакеты RequestCitizenCarry (0x29) и CitizenCarrySync (0x2A) синхронизируют подбор, перенос и захоронение погибших жителей и GBot'ов на кладбище.",
@@ -1247,13 +1259,13 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           nav_install: "Install",
           nav_changelog: "Changelog",
           nav_faq: "FAQ",
-          pill_ver: "Release v1.1.2",
+          pill_ver: "Release v1.1.2 (Pre-release v1.2.0)",
           pill_players: "2 Players · LAN / VPN",
           hero_title: "Ratopia Co-op Mod — Real-Time 2-Player Multiplayer",
           hero_lead: "Cooperative multiplayer mod for Ratopia (Cassel Games) enabling 2-player gameplay over LAN, virtual LAN tools (Radmin VPN, Hamachi, ZeroTier, Tailscale), or direct IP on UDP port 7777.",
           hero_cta_exe: "Download Installer (.exe)",
           hero_cta_zip: "Full BepInEx Pack (.zip)",
-          hero_cta_rel: "All Files on GitHub",
+          hero_cta_rel: "Pre-release v1.2.0 / All Releases",
           specs_title: "Technical & Network Specs",
           spec_players_k: "Queens",
           spec_players_v: "Host (777) + Client (778)",
@@ -1313,6 +1325,10 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           ctrl_r3: "Revive a downed partner when standing nearby",
           build_cap: "Build from source (.NET SDK 6.0+):",
           cl_title: "Changelog",
+          cl_120_t: "v1.2.0 (Pre-release) — Animal death, wallpaper/tile demolition, non-main chests & unique buildings",
+          cl_120_1: "Animals (AnimalDeath 0x5D): hunted and harvested animals now play death and despawn cleanly on Client without frozen puppets or duplicate loot; lifted the 60-animal sync cap and covered all AnimalBody subclasses.",
+          cl_120_2: "Wallpapers, tile demolition & chests: fixed Building_Wallpaper demolition loot, added RequestTileDemolition (0x3A), purged orphan WorkMark/List_GatherMark sprites, and matched storage chests/factories by world coordinates and building type.",
+          cl_120_3: "Unique buildings & carry targets: synced storage/battery links and doors (RequestBuildingLink 0x3B / BuildingLinkSync 0x5E), prison/housing/crematory carry actions, DressingTableUI local skins, Client Queen slots, plus [Host Only] UI guards.",
           cl_112_t: "v1.1.2 — Citizen lifecycle, corpses/burials, v2 protocol guard & full 1.1.0–1.1.1 features",
           cl_112_1: "Citizen identity, statuses & death: added UnitIdentitySync (0x5B), UnitDeathEvent (0x5C), and StateFlags (Dead, Rebellion, RebellionSign, Criminal, Injury) in UnitBrainSnapshot, making Host authoritative over citizen rebellions, crimes, and deaths.",
           cl_112_2: "Body carrying & cemetery burials: added RequestCitizenCarry (0x29) and CitizenCarrySync (0x2A) so picking up, dropping, and burying citizens or GBots stay synced.",
@@ -1375,13 +1391,13 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           nav_install: "安装教程",
           nav_changelog: "更新日志",
           nav_faq: "常见问题",
-          pill_ver: "版本 v1.1.2",
+          pill_ver: "版本 v1.1.2 (测试版 v1.2.0)",
           pill_players: "双人合作 · 局域网 / VPN",
           hero_title: "Ratopia 鼠托邦双人联机模组 (Co-op Mod)",
           hero_lead: "专为生存城市建造游戏《鼠托邦 (Ratopia)》打造的双人实时合作联机模组。支持局域网 (LAN)、虚拟局域网 (Radmin VPN / Hamachi / ZeroTier / Tailscale) 或公网直连（UDP 端口 7777）。",
           hero_cta_exe: "下载自动安装器 (.exe)",
           hero_cta_zip: "下载完整整合包 (.zip)",
-          hero_cta_rel: "GitHub 全部下载",
+          hero_cta_rel: "Pre-release v1.2.0 / 全部版本",
           specs_title: "联机与技术规格",
           spec_players_k: "双女王系统",
           spec_players_v: "主机 (777) + 客户端 (778)",
@@ -1441,6 +1457,10 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           ctrl_r3: "靠近倒地队友时救援复活",
           build_cap: "从源码编译（需要 .NET SDK 6.0+）：",
           cl_title: "更新日志 (Changelog)",
+          cl_120_t: "v1.2.0 (Pre-release) — 动物死亡同步、墙纸/方块拆除、全箱子与特殊建筑同步",
+          cl_120_1: "动物同步 (AnimalDeath 0x5D)：修复客户端被猎杀或采集的动物僵直不消失和重复掉落的问题，解除 60 只同步上限并覆盖所有 AnimalBody 子类。",
+          cl_120_2: "墙纸、拆块与全储物箱：修复 Building_Wallpaper 拆除掉落、支持客户端手动拆除方块 (RequestTileDemolition 0x3A)、清理残留 WorkMark/GatherMark 标记，并按坐标与建筑类型精确匹配非主仓库与工厂。",
+          cl_120_3: "特殊建筑与鼠民搬运目标：同步仓库/电池物流连线与门控 (RequestBuildingLink 0x3B / BuildingLinkSync 0x5E)、监狱/住宅/火葬场搬运、梳妆台换装与客户端女王专属槽位，并加入 [Host Only] 界面防护。",
           cl_112_t: "v1.1.2 — 鼠民生命周期、遗体搬运下葬、v2 协议校验及 1.1.0–1.1.1 全部功能整合",
           cl_112_1: "鼠民身份、状态与死亡同步：新增 UnitIdentitySync (0x5B)、UnitDeathEvent (0x5C) 及 UnitBrainSnapshot StateFlags，由主机权威控制叛乱、犯罪与死亡判定。",
           cl_112_2: "遗体搬运与公墓安葬：新增 RequestCitizenCarry (0x29) 与 CitizenCarrySync (0x2A)，同步拾取、放下与埋葬鼠民或机器人遗体。",
