@@ -393,4 +393,26 @@ namespace RatopiaUnitBrain.Puppeteer.Patches
             return !IsPuppet(__instance);
         }
     }
+
+    // AnimalBody.UpdateCall is virtual. SilkWorm and FallScarab, among others,
+    // start movement without invoking the base method. Their MEC coroutines can
+    // survive unloading and dereference the destroyed animal transform.
+    [HarmonyPatch]
+    internal static class AnimalUpdateOverrides
+    {
+        [HarmonyTargetMethods]
+        private static IEnumerable<System.Reflection.MethodBase> TargetMethods()
+        {
+            foreach (var type in AccessTools.GetTypesFromAssembly(typeof(AnimalBody).Assembly))
+            {
+                if (type == typeof(AnimalBody) || !typeof(AnimalBody).IsAssignableFrom(type)) continue;
+                var method = AccessTools.DeclaredMethod(type, nameof(AnimalBody.UpdateCall), Type.EmptyTypes);
+                if (method != null && !method.IsAbstract && method.GetBaseDefinition().DeclaringType == typeof(AnimalBody))
+                    yield return method;
+            }
+        }
+
+        [HarmonyPrefix]
+        private static bool Prefix(AnimalBody __instance) => AIControlPatches.AnimalBody_UpdateCall_Prefix(__instance);
+    }
 }

@@ -13,7 +13,7 @@ namespace RatopiaUnitBrain
     {
         public const string PLUGIN_GUID = "com.ratopiacoop.unitbrain";
         public const string PLUGIN_NAME = "Ratopia Unit Brain API";
-        public const string PLUGIN_VERSION = "1.2.1";
+        public const string PLUGIN_VERSION = "1.3.0";
 
         public static UnitBrainPlugin Instance { get; private set; } = null!;
         public static BepInEx.Logging.ManualLogSource Log => Instance.Logger;
@@ -33,6 +33,7 @@ namespace RatopiaUnitBrain
 
             // Pre-initialize singletons
             _ = UnitRegistry.Instance;
+            UnityEngine.SceneManagement.SceneManager.sceneUnloaded += SceneUnloaded;
             _ = BrainSensor.Instance;
             _ = BrainPuppeteer.Instance;
 
@@ -53,8 +54,14 @@ namespace RatopiaUnitBrain
             Puppeteer.BrainPuppeteer.Instance.UpdatePuppets(Time.deltaTime);
         }
 
+        private static void SceneUnloaded(UnityEngine.SceneManagement.Scene scene)
+        {
+            if (scene.name == "GameScene") UnitRegistry.Instance.Clear();
+        }
+
         private void OnDestroy()
         {
+            UnityEngine.SceneManagement.SceneManager.sceneUnloaded -= SceneUnloaded;
             try
             {
                 _harmony?.UnpatchSelf();

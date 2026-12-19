@@ -19,6 +19,7 @@ namespace RatopiaCoop.Patches
         [HarmonyPrefix]
         public static bool ScaleTo_Vec3_Prefix(ref GameObject obj, ref CoroutineHandle __result)
         {
+            if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected) return true;
             if (obj == null)
             {
                 __result = default;
@@ -31,6 +32,7 @@ namespace RatopiaCoop.Patches
         [HarmonyPrefix]
         public static bool ScaleTo_Vec2_Prefix(ref GameObject obj, ref CoroutineHandle __result)
         {
+            if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected) return true;
             if (obj == null)
             {
                 __result = default;
@@ -43,6 +45,7 @@ namespace RatopiaCoop.Patches
         [HarmonyPrefix]
         public static bool UI_ScaleTo_Prefix(ref GameObject obj, ref CoroutineHandle __result)
         {
+            if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected) return true;
             if (obj == null)
             {
                 __result = default;
@@ -56,6 +59,7 @@ namespace RatopiaCoop.Patches
         [HarmonyPrefix]
         public static bool UnitHP_UpdateHp_Prefix(UnitHP __instance)
         {
+            if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected) return true;
             if (__instance == null || __instance.Obj == null)
             {
                 return false;
@@ -67,6 +71,7 @@ namespace RatopiaCoop.Patches
         [HarmonyPrefix]
         public static void UnitHP_InitHP_Prefix(UnitHP __instance)
         {
+            if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected) return;
             if (__instance == null) return;
             if (__instance.Tf == null) __instance.Tf = __instance.transform;
             if (__instance.Obj == null) __instance.Obj = __instance.gameObject;
@@ -103,6 +108,7 @@ namespace RatopiaCoop.Patches
         [HarmonyPrefix]
         public static bool Helpers_IsActivePosition_Prefix(Vector2 _pos, bool unit_check, bool sp_building_check, float sense_distance, ref bool __result)
         {
+            if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected) return true;
             if (unit_check && GameMgr.Instance?._T_UnitMgr != null)
             {
                 var team = GameMgr.Instance._T_UnitMgr.List_AllTeam;
@@ -130,6 +136,7 @@ namespace RatopiaCoop.Patches
         [HarmonyPrefix]
         public static bool QueenCheckBox_Tf_Update_Prefix(QueenCheckBox __instance)
         {
+            if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected) return true;
             if (__instance == null) return false;
             var trav = Traverse.Create(__instance);
             var queen = trav.Field<T_Queen>("m_Queen").Value;
@@ -156,6 +163,7 @@ namespace RatopiaCoop.Patches
         [HarmonyPrefix]
         public static bool QueenCheckBox_HotKeyUpdate_Prefix(QueenCheckBox __instance)
         {
+            if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected) return true;
             if (__instance == null || __instance.Spr_Frame == null || __instance.Txt_Hotkey == null)
                 return false;
 
@@ -174,6 +182,7 @@ namespace RatopiaCoop.Patches
         [HarmonyPrefix]
         public static bool QueenCheckBox_BoxListUpdate_Prefix(QueenCheckBox __instance)
         {
+            if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected) return true;
             if (__instance == null || __instance.Spr_Frame == null)
                 return false;
 
@@ -189,6 +198,7 @@ namespace RatopiaCoop.Patches
         [HarmonyPostfix]
         public static void T_Queen_Init_Postfix(T_Queen __instance)
         {
+            if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected) return;
             if (QueenSyncManager.Instance != null && QueenSyncManager.Instance.Player2Worker == __instance)
             {
                 __instance.m_ID = 778;
@@ -201,54 +211,19 @@ namespace RatopiaCoop.Patches
         [HarmonyPrefix]
         public static bool Update_Prefix(T_Queen __instance)
         {
-            // If map is currently generating or loading, completely suppress Update()
-            // so no physics, ground queries, or falling coroutines can start prematurely!
-            if (GameMgr.Instance?._TileMgr != null && (GameMgr.Instance._TileMgr.m_MapLoading || GameMgr.Instance._TileMgr.m_GameLoading || SaveTransferManager.IsWorldLoading))
-            {
-                return false;
-            }
-
-            // In singleplayer, always run full normal vanilla Update
-            if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected)
-            {
-                return true;
-            }
-
-            // In co-op: If this instance is the remote character, skip vanilla Update (input & local camera update)
-            if (QueenSyncManager.Instance != null && __instance == QueenSyncManager.Instance.RemoteCharacter)
-            {
-                return false;
-            }
-            if (CoopNetManager.Instance.IsClient && __instance.m_ID == 777) return false;
-            if (CoopNetManager.Instance.IsHost && __instance.m_ID == 778) return false;
-
-            // In co-op: If local character is downed, prevent normal movement/actions
-            if (QueenSyncManager.Instance != null && QueenSyncManager.Instance.IsLocalDowned && __instance == QueenSyncManager.Instance.LocalCharacter)
-            {
-                __instance.SetCharState(CharState.Injury);
-                return false;
-            }
-
-            // In co-op: Keep local character stationary while THIS player is navigating ConstructUI, MiningBox, Order Wheel, or UI menus
-            if (QueenSyncManager.Instance != null && __instance == QueenSyncManager.Instance.LocalCharacter)
-            {
-                string? actionMap = CasselGames.Input.InputMgr.Instance != null ? CasselGames.Input.InputMgr.Instance.NowActionMapKey : null;
-                bool isUiOrOrderMap = actionMap == CasselGames.Input.InputMgrConfigure.INPUT_ACTIONMAP_ORDER ||
-                                      actionMap == CasselGames.Input.InputMgrConfigure.INPUT_ACTIONMAP_UI ||
-                                      actionMap == CasselGames.Input.InputMgrConfigure.INPUT_ACTIONMAP_RING;
-                if (__instance.m_CommandMode || isUiOrOrderMap)
-                {
-                    return false;
-                }
-            }
-
-            return true;
+            if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected) return true;
+            var queens = QueenSyncManager.Instance;
+            if (queens != null && __instance == queens.LocalCharacter) return true;
+            return __instance != queens?.RemoteCharacter &&
+                __instance.m_ID != (CoopNetManager.Instance.IsHost ? 778 : 777);
         }
 
         [HarmonyPatch(typeof(T_Queen), "Update")]
         [HarmonyPostfix]
         public static void Update_Postfix(T_Queen __instance)
         {
+            if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected ||
+                SaveTransferManager.IsWorldLoading || __instance != QueenSyncManager.Instance?.LocalCharacter) return;
             try
             {
                 if (__instance == null || __instance.m_CheckBox == null) return;
@@ -346,6 +321,7 @@ namespace RatopiaCoop.Patches
         [HarmonyPostfix]
         public static void BatchQueen_Postfix(T_UnitMgr __instance, Vector2 pos)
         {
+            if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected) return;
             try
             {
                 if (__instance == null || __instance.m_Queen == null) return;
@@ -398,6 +374,7 @@ namespace RatopiaCoop.Patches
         [HarmonyPrefix]
         public static bool FlipX_Prefix(T_Queen __instance, bool right)
         {
+            if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected) return true;
             if (__instance.m_CharState == CharState.Mining || __instance.m_CharState == CharState.Building)
             {
                 return false;
@@ -410,6 +387,7 @@ namespace RatopiaCoop.Patches
         [HarmonyPrefix]
         public static bool HotKeySlot_WeaponSet_Prefix(HotKeySlot __instance, bool _on, bool _isfirst)
         {
+            if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected) return true;
             var queen = GameMgr.Instance?._T_UnitMgr?.m_Queen;
             if (queen == null || queen.m_WeaponInfo == null)
             {
@@ -589,6 +567,7 @@ namespace RatopiaCoop.Patches
         [HarmonyPrefix]
         public static bool ItemValue_Prefix(ItemInfo _info, Res_Ability _res_name, ref float __result)
         {
+            if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected) return true;
             if (_info == null || _info.List_Ability == null || _info.List_AbilityValue == null)
             {
                 __result = 0f;
@@ -602,6 +581,7 @@ namespace RatopiaCoop.Patches
         [HarmonyPrefix]
         public static bool CanTouchTaxExcution_Prefix(T_Queen __instance, ref bool __result)
         {
+            if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected) return true;
             if (__instance == null)
             {
                 __result = false;
@@ -626,6 +606,7 @@ namespace RatopiaCoop.Patches
         [HarmonyPrefix]
         public static bool OnTriggerEnter2D_Prefix(T_Queen __instance, Collider2D collision)
         {
+            if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected) return true;
             if (__instance == null || collision == null) return false;
             if (__instance.m_AccessoryInfo != null && __instance.m_AccessoryInfo.List_Ability == null)
                 __instance.m_AccessoryInfo = null;
@@ -654,6 +635,7 @@ namespace RatopiaCoop.Patches
         [HarmonyPrefix]
         public static bool T_Queen_Awake_Prefix(T_Queen __instance)
         {
+            if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected) return true;
             if (!QueenSyncManager.IsSpawningPlayer2 || __instance == null)
                 return true;
 
@@ -758,6 +740,7 @@ namespace RatopiaCoop.Patches
         [HarmonyPrefix]
         public static bool SetMyPet_Prefix(T_Queen __instance)
         {
+            if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected) return true;
             var qm = QueenSyncManager.Instance;
             if (qm != null && qm.IsApplyingPlayer2Progress && __instance != null && __instance != qm.LocalCharacter)
             {

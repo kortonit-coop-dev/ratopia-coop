@@ -494,6 +494,14 @@ namespace RatopiaUnitBrain.Puppeteer
                 }
 
                 // Carried resource icon
+                if (unit is T_Citizen && unit.List_Gathering != null &&
+                    (unit.List_Gathering.Count != snapshot.CarriedCount ||
+                     UnitBrainSnapshot.CountCarried(unit, snapshot.CarriedItem) != snapshot.CarriedCount))
+                {
+                    unit.List_Gathering.Clear();
+                    for (int i = 0; i < snapshot.CarriedCount; i++)
+                        unit.List_Gathering.Add(new TileSt_Info(snapshot.CarriedItem, TObjState.Basic, 1));
+                }
                 ApplyCarriedItemVisual(unit, snapshot.CarriedItem, snapshot.CarriedCount);
 
                 // Work gauge progress
@@ -636,24 +644,7 @@ namespace RatopiaUnitBrain.Puppeteer
                 citizen.m_Grade = (CitizenGrade)grade;
             }
 
-            if (citizen.List_Tax == null)
-            {
-                citizen.List_Tax = new List<TaxMileInfo>();
-            }
-            float curTax = citizen.GetAllTaxValue();
-            if (Mathf.Abs(curTax - pendingTax) > 0.5f)
-            {
-                changed = true;
-                citizen.List_Tax.Clear();
-                if (pendingTax > 0.01f)
-                {
-                    string syncId = GameMgr.Instance?._PolicyUI != null && GameMgr.Instance._PolicyUI.List_TaxPresetDB.Count > 0
-                        ? GameMgr.Instance._PolicyUI.List_TaxPresetDB[0].Id
-                        : "coop_tax_sync";
-                    citizen.List_Tax.Add(new TaxMileInfo(syncId, pendingTax));
-                }
-            }
-
+            // The individual tax IDs are sent with the needs snapshot. Never invent a tax category.
             if (changed)
             {
                 citizen.NameUpdate();

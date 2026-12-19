@@ -76,6 +76,7 @@ namespace RatopiaCoop.Patches
         [HarmonyPrefix]
         public static bool CursorActivate_Prefix(CursorMgr __instance, bool isActivate)
         {
+            if (Network.CoopNetManager.Instance?.IsConnected != true) return true;
             // Decouple mouse cursor activation from SteamManager so aiming and dragging work in standalone/LAN
             Cursor.visible = isActivate;
             if (isActivate)

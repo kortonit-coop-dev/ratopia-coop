@@ -41,7 +41,12 @@ namespace RatopiaUnitBrain.Registry
             {
                 if (_unitToId.TryGetValue(unit, out var oldId) && oldId != unitId)
                 {
-                    _units.Remove(oldId);
+                    if (_units.TryGetValue(oldId, out var owner) && ReferenceEquals(owner, unit)) _units.Remove(oldId);
+                }
+                if (_units.TryGetValue(unitId, out var displaced) && !ReferenceEquals(displaced, unit))
+                {
+                    _unitToId.Remove(displaced);
+                    _controlModes.Remove(displaced);
                 }
                 _units[unitId] = unit;
                 _unitToId[unit] = unitId;
@@ -117,8 +122,10 @@ namespace RatopiaUnitBrain.Registry
             {
                 if (_animalToId.TryGetValue(animal, out int oldId) && oldId != animal.m_ID)
                 {
-                    _animals.Remove(oldId);
+                    if (_animals.TryGetValue(oldId, out var owner) && ReferenceEquals(owner, animal)) _animals.Remove(oldId);
                 }
+                if (_animals.TryGetValue(animal.m_ID, out var displaced) && !ReferenceEquals(displaced, animal))
+                    _animalToId.Remove(displaced);
                 _animals[animal.m_ID] = animal;
                 _animalToId[animal] = animal.m_ID;
             }
@@ -141,8 +148,9 @@ namespace RatopiaUnitBrain.Registry
                 if (_unitToId.TryGetValue(unit, out unitId))
                 {
                     _unitToId.Remove(unit);
-                    _units.Remove(unitId);
+                    if (_units.TryGetValue(unitId, out var owner) && ReferenceEquals(owner, unit)) _units.Remove(unitId);
                 }
+                else return;
                 _controlModes.Remove(unit);
             }
 
@@ -161,13 +169,13 @@ namespace RatopiaUnitBrain.Registry
             {
                 if (_animalToId.TryGetValue(animal, out int trackedId))
                 {
-                    _animals.Remove(trackedId);
+                    if (_animals.TryGetValue(trackedId, out var owner) && ReferenceEquals(owner, animal)) _animals.Remove(trackedId);
                     _animalToId.Remove(animal);
                     removedId = trackedId;
                 }
                 else
                 {
-                    _animals.Remove(animal.m_ID);
+                    return;
                 }
             }
 
@@ -178,7 +186,7 @@ namespace RatopiaUnitBrain.Registry
         {
             lock (_units)
             {
-                if (_units.TryGetValue(id, out unit!) && unit != null && unit.gameObject != null)
+                if (_units.TryGetValue(id, out unit!) && unit != null && unit.gameObject != null && NetworkUnitId.FromUnit(unit) == id)
                 {
                     return true;
                 }
@@ -205,7 +213,7 @@ namespace RatopiaUnitBrain.Registry
         {
             lock (_animals)
             {
-                if (_animals.TryGetValue(id, out animal!) && animal != null && animal.gameObject != null)
+                if (_animals.TryGetValue(id, out animal!) && animal != null && animal.gameObject != null && animal.m_ID == id)
                 {
                     return true;
                 }
@@ -312,22 +320,23 @@ namespace RatopiaUnitBrain.Registry
             switch (id.Kind)
             {
                 case NetworkUnitKind.Queen:
-                    if (unitMgr.m_Queen != null && (unitMgr.m_Queen.m_ID == id.Id || id.Id == 777))
+                    if (unitMgr.m_Queen != null && unitMgr.m_Queen.m_ID == id.Id)
                         return unitMgr.m_Queen;
                     break;
 
+                case NetworkUnitKind.Baby:
                 case NetworkUnitKind.Citizen:
                 case NetworkUnitKind.Alliance:
                 case NetworkUnitKind.SkullRat:
                 case NetworkUnitKind.Ant:
                     if (unitMgr.List_Citizen != null)
                     {
-                        var c = unitMgr.List_Citizen.Find(u => u != null && u.m_ID == id.Id);
+                        var c = unitMgr.List_Citizen.Find(u => u != null && NetworkUnitId.FromUnit(u) == id);
                         if (c != null) return c;
                     }
                     if (unitMgr.List_AllTeam != null)
                     {
-                        var t = unitMgr.List_AllTeam.Find(u => u != null && u.m_ID == id.Id);
+                        var t = unitMgr.List_AllTeam.Find(u => u != null && NetworkUnitId.FromUnit(u) == id);
                         if (t != null) return t;
                     }
                     break;
@@ -335,7 +344,7 @@ namespace RatopiaUnitBrain.Registry
                 case NetworkUnitKind.Enemy:
                     if (unitMgr.List_AllEnemy != null)
                     {
-                        var e = unitMgr.List_AllEnemy.Find(u => u != null && u.m_ID == id.Id);
+                        var e = unitMgr.List_AllEnemy.Find(u => u != null && NetworkUnitId.FromUnit(u) == id);
                         if (e != null) return e;
                     }
                     break;
@@ -343,7 +352,7 @@ namespace RatopiaUnitBrain.Registry
                 case NetworkUnitKind.GBot:
                     if (unitMgr.List_GBot != null)
                     {
-                        var g = unitMgr.List_GBot.Find(u => u != null && u.m_ID == id.Id);
+                        var g = unitMgr.List_GBot.Find(u => u != null && NetworkUnitId.FromUnit(u) == id);
                         if (g != null) return g;
                     }
                     break;
@@ -351,7 +360,7 @@ namespace RatopiaUnitBrain.Registry
                 case NetworkUnitKind.Drone:
                     if (unitMgr.List_MDrone != null)
                     {
-                        var d = unitMgr.List_MDrone.Find(u => u != null && u.m_ID == id.Id);
+                        var d = unitMgr.List_MDrone.Find(u => u != null && NetworkUnitId.FromUnit(u) == id);
                         if (d != null) return d;
                     }
                     break;

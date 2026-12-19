@@ -13,6 +13,21 @@
 
 🌐 **Страница проекта и быстрая загрузка:** https://kortonit-coop-dev.github.io/ratopia-coop/
 
+## [v1.3.0 Final](https://github.com/kortonit-coop-dev/ratopia-coop/releases/tag/v1.3.0)
+
+**Это финальная версия мода.** С выпуском 1.3.0 завершаю работу над синхронизацией всех аспектов совместной игры. Новых функций не планирую. Дальнейшие обновления будут выходить только для исправления ошибок по вашим баг-репортам.
+
+**Оба игрока должны обновить RatopiaCoop и RatopiaUnitBrain до 1.3.0.** Сетевой протокол изменился. Если BepInEx уже установлен, закройте игру и распакуйте [Plugins-Only](https://github.com/kortonit-coop-dev/ratopia-coop/releases/download/v1.3.0/RatopiaCoop-Plugins-Only-v1.3.0.zip) рядом с `Ratopia.exe` с заменой файлов.
+
+- Второй игрок может управлять очередью исследований. Повторный запрос больше не расходует очки дважды.
+- Хост передаёт объёмы воды, состояние разрушаемых объектов, потребности жителей и налоги по отдельным законам.
+- При отключении напарника хост сохраняет его последний подтверждённый прогресс и оставляет переносимые ресурсы в мире.
+- Исправлены ошибки при передаче сохранения, назначении работников, доставке ресурсов и повторной загрузке мира.
+
+В [таблице из 35 пунктов](docs/v1.3.0.md) указано, что проверено в двух локальных копиях игры и какие сценарии требуют проверки в обычной игре.
+
+Нашли рассинхронизацию или вылет? Откройте [GitHub Issue](https://github.com/kortonit-coop-dev/ratopia-coop/issues/new) или напишите в [Bugs на Nexus Mods](https://www.nexusmods.com/ratopia/mods/169?tab=bugs). Укажите версии игры и мода, действия обоих игроков и различия между экранами. По возможности приложите `BepInEx/LogOutput.log` с обоих ПК, предварительно удалив личные данные.
+
 ---
 
 ## 🌟 Основные возможности
@@ -22,8 +37,8 @@
   - У каждого игрока собственный интерфейс, прокачка навыков, инвентарь, оружие, боёвка и анимации Spine 2D.
   - Реализована механика возрождения: если один из игроков пал, второй может подойти и поднять союзника.
 - **Модульная архитектура с библиотекой `RatopiaUnitBrain`:**
-  - Полное отключение локального просчёта ИИ у клиента (`RemotePuppet` режим). Вся симуляция мира выполняется на хосте, устраняя десинхронизацию.
-  - Плавная покадровая интерполяция (60–144 FPS) без рывков и телепортаций: клиент ведёт марионеток по точкам маршрута хоста с предсказанием скорости.
+  - Хост управляет ИИ юнитов и передаёт клиенту маршруты и действия.
+  - Клиент сглаживает движение между точками маршрута в режиме `RemotePuppet`.
   - Синхронизация жителей, стражей, боевых дронов, роботов-помощников, врагов и диких животных.
 - **Синхронизация мира, предметов и строительства:**
   - Раскопки и добыча ресурсов в реальном времени.
@@ -75,14 +90,15 @@ ratopia-coop/
 ## 📥 Установка и запуск (как играть в Ратопию по сети)
 
 ### Варианты архивов в [Releases](https://github.com/kortonit-coop-dev/ratopia-coop/releases)
-1. **`RatopiaCoop-Installer-v1.1.2.exe`** — **автоматический установщик для Windows** (сам находит папку `Ratopia/` и распаковывает полную сборку).
-2. **`RatopiaCoop-Full-BepInEx-v1.1.2.zip`** — **полная готовая сборка с BepInEx 5.4.23.2 (x64)** для чистой игры (распаковать в корень папки `Ratopia/`).
-3. **`RatopiaCoop-Plugins-Only-v1.1.2.zip`** — **только оба плагина** (`RatopiaUnitBrain` + `RatopiaCoop` + `LiteNetLib`), если BepInEx 5.4.x уже установлен.
-4. **`RatopiaUnitBrain-Only-v1.1.2.zip`** — **только `RatopiaUnitBrain`** (standalone API/зависимость для разработчиков).
+1. **`RatopiaCoop-Installer-v1.3.0.exe`** — установщик для Windows x64. Выберите папку с `Ratopia.exe`.
+2. **`RatopiaCoop-Full-BepInEx-v1.3.0.zip`** — полная сборка с BepInEx 5.4.23.2 x64 для ручной установки на чистую игру.
+3. **`RatopiaCoop-Plugins-Only-v1.3.0.zip`** — оба плагина и LiteNetLib для обновления при установленном BepInEx 5.4.x x64.
+4. **`RatopiaCoop-Only-v1.3.0.zip`** — основной мод с LiteNetLib. Требует отдельной установки RatopiaUnitBrain 1.3.0.
+5. **`RatopiaUnitBrain-Only-v1.3.0.zip`** — библиотека для разработчиков. Для совместной игры потребуется и RatopiaCoop 1.3.0.
 
 ### Пошаговая инструкция
-1. Скачайте подходящий архив со страницы [Releases](https://github.com/kortonit-coop-dev/ratopia-coop/releases/latest) (новичкам подойдёт **Full-BepInEx**).
-2. Распакуйте архив в корневую папку игры `Ratopia/` (где находится `Ratopia.exe`):
+1. Закройте игру на обоих ПК и скачайте нужный файл со страницы [релиза](https://github.com/kortonit-coop-dev/ratopia-coop/releases/tag/v1.3.0).
+2. Запустите установщик или распакуйте архив в папку с `Ratopia.exe`. Проверьте расположение файлов.
    ```
    Ratopia/
    ├── winhttp.dll
@@ -103,7 +119,7 @@ ratopia-coop/
 
 ## 🛠 Сборка из исходного кода
 
-Для компиляции требуется [.NET SDK 6.0+](https://dotnet.microsoft.com/download):
+Для компиляции требуется [.NET SDK 6.0+](https://dotnet.microsoft.com/download). Папка игры с BepInEx 5 должна находиться в `Ratopia/` рядом с `coop/` и `unitbrain/`. При сборке DLL автоматически копируются в `Ratopia/BepInEx/plugins/`.
 
 ```powershell
 # 1. Клонировать репозиторий
@@ -128,10 +144,13 @@ dotnet build coop/RatopiaCoop.csproj
 - **Two Independent Queens:** Host (`777`) & Client (`778`) with separate inventories, combat, Spine animations, and ally revive.
 - **Host-Authoritative Simulation (`RatopiaUnitBrain`):** Citizens, guards, drones, enemies, and wildlife run AI on the host and interpolate smoothly on the client (`RemotePuppet` mode).
 - **Shared Colony:** Synchronized tile mining, `MiningBox` selection orders, blueprints, buildings, ground items, storages, treasury, tech research tree, game clock/pause, live save transfer, and in-game chat (`F9` lobby, `Enter` chat).
-- **Download:** Grab `RatopiaCoop-Full-BepInEx-v1.1.2.zip` (clean game install) or `RatopiaCoop-Plugins-Only-v1.1.2.zip` (existing BepInEx 5.4.x) from [Releases](https://github.com/kortonit-coop-dev/ratopia-coop/releases/latest) and extract into your `Ratopia/` folder.
+- **Final release.** Version 1.3.0 completes the planned synchronization work across all areas of co-op. Future updates will only address [reported bugs](https://github.com/kortonit-coop-dev/ratopia-coop/issues/new).
+- **Download.** Both players need RatopiaCoop and RatopiaUnitBrain 1.3.0. Get `RatopiaCoop-Full-BepInEx-v1.3.0.zip` for a clean install or `RatopiaCoop-Plugins-Only-v1.3.0.zip` for an existing BepInEx 5.4.x x64 setup from [Releases](https://github.com/kortonit-coop-dev/ratopia-coop/releases/tag/v1.3.0). Close the game and extract next to `Ratopia.exe`.
 
 ---
 
 ## 📄 Лицензия
+В разработке и тестировании версии 1.3.0 помогал OpenAI Codex (GPT-6).
+
 Проект распространяется под лицензией MIT. Подробнее см. в файле [LICENSE](LICENSE).  
 *Ratopia является собственностью Cassel Games. Мод и релизные сборки не содержат оригинальных бинарных файлов или ассетов игры.*

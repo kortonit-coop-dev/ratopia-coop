@@ -13,6 +13,7 @@ namespace RatopiaUnitBrain.Data
         Alliance = 6,
         SkullRat = 7,
         Ant = 8,
+        Baby = 9,
         Unknown = 255
     }
 
@@ -68,6 +69,7 @@ namespace RatopiaUnitBrain.Data
             {
                 return new NetworkUnitId(NetworkUnitKind.Enemy, unit.m_ID);
             }
+            if (unit is BabyRat) return new NetworkUnitId(NetworkUnitKind.Baby, unit.m_ID);
             if (unit is T_Citizen)
             {
                 return new NetworkUnitId(NetworkUnitKind.Citizen, unit.m_ID);

@@ -363,23 +363,13 @@ namespace RatopiaCoop.Patches
             if (WorldSyncManager.Instance != null && WorldSyncManager.Instance.IsApplyingBuildingLink) return;
 
             var prod = __state.prod;
-            var dst = _ssTargetBldField?.GetValue(__instance) as Building;
-            if (dst == null) return;
-
             bool toHost = CoopNetManager.Instance.IsClient;
-            if (prod.m_End_Building != __state.prevEnd && prod.m_End_Building == dst)
-            {
-                WorldSyncManager.Instance?.SendBuildingLink(0, prod, dst, toHost);
-            }
-            else if (prod.m_Start_Building != __state.prevStart && prod.m_Start_Building == dst &&
-                     __state.selType != (int)UI_StorageSelect.StorageSelect.Tunnel)
-            {
-                WorldSyncManager.Instance?.SendBuildingLink(1, prod, dst, toHost);
-            }
-            else if (prod is Building_ElecBase eb && eb.m_BatteryBuilding != __state.prevBattery && eb.m_BatteryBuilding == dst)
-            {
-                WorldSyncManager.Instance?.SendBuildingLink(2, prod, dst, toHost);
-            }
+            if (prod.m_End_Building != __state.prevEnd)
+                WorldSyncManager.Instance?.SendBuildingLink(0, prod, prod.m_End_Building, toHost);
+            if (prod.m_Start_Building != __state.prevStart && __state.selType != (int)UI_StorageSelect.StorageSelect.Tunnel)
+                WorldSyncManager.Instance?.SendBuildingLink(1, prod, prod.m_Start_Building, toHost);
+            if (prod is Building_ElecBase eb && eb.m_BatteryBuilding != __state.prevBattery)
+                WorldSyncManager.Instance?.SendBuildingLink(2, prod, eb.m_BatteryBuilding, toHost);
         }
 
         [HarmonyPatch(typeof(Helpers), nameof(Helpers.CopyBuildSetting), new Type[] { typeof(Building), typeof(Building) })]

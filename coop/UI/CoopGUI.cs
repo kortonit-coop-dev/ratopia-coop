@@ -204,7 +204,7 @@ namespace RatopiaCoop.UI
             if (_isScanning)
             {
                 _discoveryClient?.PollEvents();
-                if (Time.time > _scanTimeout)
+                if (Time.realtimeSinceStartup > _scanTimeout)
                 {
                     StopLanScan();
                 }
@@ -603,7 +603,7 @@ namespace RatopiaCoop.UI
             if (!net.IsConnected && !net.IsHost)
             {
                 // Host button (Green)
-                if (GUILayout.Button("<b>[ Create LAN Server (Port 7777) ]</b>", _greenButtonStyle, GUILayout.Height(36)))
+                if (GUILayout.Button("<b>[ Create LAN Server ]</b>", _greenButtonStyle, GUILayout.Height(36)))
                 {
                     if (!int.TryParse(_targetPort, out int port) || port <= 0 || port > 65535)
                     {
@@ -626,7 +626,7 @@ namespace RatopiaCoop.UI
                 GUILayout.Space(4);
                 if (GUILayout.Button("<b>[ Connect to IP ]</b>", _buttonStyle, GUILayout.Height(32)))
                 {
-                    if (int.TryParse(_targetPort, out int port))
+                    if (int.TryParse(_targetPort, out int port) && port > 0 && port <= 65535)
                     {
                         Plugin.Print($"[CoopGUI] Action: Connecting to {_targetIp}:{port}...");
                         net.Connect(_targetIp, port);
@@ -820,9 +820,15 @@ namespace RatopiaCoop.UI
 
         private void StartLanScan()
         {
+            if (!int.TryParse(_targetPort, out int port) || port < 1 || port > 65535)
+            {
+                CoopNetManager.Instance.StatusMessage = "Enter a port between 1 and 65535.";
+                return;
+            }
+            StopLanScan();
             _discoveredHosts.Clear();
             _isScanning = true;
-            _scanTimeout = Time.time + 3.0f; // 3 seconds timeout
+            _scanTimeout = Time.realtimeSinceStartup + 3.0f; // 3 seconds timeout
 
             var listener = new EventBasedNetListener();
             listener.NetworkReceiveUnconnectedEvent += (point, reader, messageType) =>
@@ -842,7 +848,7 @@ namespace RatopiaCoop.UI
                                 {
                                     Name = hostName,
                                     EndPoint = point,
-                                    DiscoveredTime = Time.time
+                                    DiscoveredTime = Time.realtimeSinceStartup
                                 });
                             }
                         }
@@ -861,7 +867,7 @@ namespace RatopiaCoop.UI
             _discoveryClient.Start();
             NetDataWriter writer = new NetDataWriter();
             writer.Put("RATOPIA_LAN_DISCOVER");
-            _discoveryClient.SendBroadcast(writer, CoopNetManager.DEFAULT_PORT);
+            _discoveryClient.SendBroadcast(writer, port);
         }
 
         private void StopLanScan()

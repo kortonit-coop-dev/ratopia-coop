@@ -29,7 +29,7 @@ namespace RatopiaCoop.Patches
         {
             if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected)
                 return false;
-            if (SaveTransferManager.IsWorldLoading)
+            if (SaveTransferManager.IsWorldLoading || SaveTransferManager.Instance?.IsSuppressingPauseSync == true)
                 return false;
             if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "GameScene")
                 return false;
@@ -124,10 +124,6 @@ namespace RatopiaCoop.Patches
             if (GameMgr.Instance == null || GameMgr.Instance._SysMgr == null) return;
             var sys = GameMgr.Instance._SysMgr;
 
-            if (pause && ShouldSuppressGameplayPause())
-            {
-                pause = false;
-            }
 
             try
             {
@@ -210,10 +206,14 @@ namespace RatopiaCoop.Patches
 
         [HarmonyPatch(typeof(RandomEventMgr), "CountryRandomEventChecker")]
         [HarmonyPrefix]
-        public static bool CountryRandomEventChecker_Prefix()
+        public static bool CountryRandomEventChecker_Prefix(ref System.Collections.Generic.List<int> __result)
         {
             if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected) return true;
-            if (CoopNetManager.Instance.IsClient) return false;
+            if (CoopNetManager.Instance.IsClient)
+            {
+                __result = new System.Collections.Generic.List<int>();
+                return false;
+            }
             return true;
         }
         #endregion
@@ -836,8 +836,7 @@ namespace RatopiaCoop.Patches
             if (__exception != null && __originalMethod != null && __originalMethod.Name == "ProcessDayChange" &&
                 CoopNetManager.Instance != null && CoopNetManager.Instance.IsConnected)
             {
-                Plugin.Log.LogWarning($"[SystemPatches] Suppressed ProcessDayChange exception in Co-op: {__exception.Message}");
-                return null;
+                Plugin.Log.LogError($"[SystemPatches] ProcessDayChange failed: {__exception}");
             }
             return __exception;
         }

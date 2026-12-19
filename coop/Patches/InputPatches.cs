@@ -13,8 +13,10 @@ namespace RatopiaCoop.Patches
     {
         private static bool IsChatOpen() => ChatManager.Instance != null && ChatManager.Instance.IsChatOpen;
         private static bool IsCoopMenuOpen() => CoopGUI.Instance != null && CoopGUI.Instance.IsMenuVisible;
-        private static bool ShouldBlockKeyboard() => IsChatOpen() || IsCoopMenuOpen();
-        private static bool ShouldBlockPointer() => CoopGUI.Instance != null && CoopGUI.Instance.IsPointerOverGUI();
+        private static bool Downed => Network.CoopNetManager.Instance?.IsConnected == true &&
+            QueenSyncManager.Instance?.IsLocalDowned == true;
+        private static bool ShouldBlockKeyboard() => IsChatOpen() || IsCoopMenuOpen() || Downed;
+        private static bool ShouldBlockPointer() => Downed || (CoopGUI.Instance != null && CoopGUI.Instance.IsPointerOverGUI());
 
         [HarmonyPatch("GetKeyAction", new Type[] { typeof(InputResult), typeof(float), typeof(bool) }, new ArgumentType[] { ArgumentType.Out, ArgumentType.Normal, ArgumentType.Normal })]
         [HarmonyPrefix]

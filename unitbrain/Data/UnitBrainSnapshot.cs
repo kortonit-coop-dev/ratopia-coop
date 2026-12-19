@@ -34,6 +34,15 @@ namespace RatopiaUnitBrain.Data
         public const byte StateFlagCriminal = 1 << 3;
         public const byte StateFlagInjury = 1 << 4;
 
+        public static int CountCarried(GameUnit unit, TileType type)
+        {
+            if (type == TileType.None || unit.List_Gathering == null) return 0;
+            int amount = 0;
+            foreach (var stack in unit.List_Gathering)
+                if (stack != null && stack.m_Type == type) amount += stack.List_Reservation?.Count ?? 0;
+            return amount;
+        }
+
         public static byte GetStateFlags(GameUnit unit)
         {
             if (unit == null) return 0;
@@ -101,7 +110,7 @@ namespace RatopiaUnitBrain.Data
             if (unit.List_Gathering != null && unit.List_Gathering.Count > 0)
             {
                 snapshot.CarriedItem = unit.List_Gathering[0].m_Type;
-                snapshot.CarriedCount = unit.List_Gathering.Count;
+                snapshot.CarriedCount = CountCarried(unit, snapshot.CarriedItem);
             }
 
             if (unit.m_WorkTimeGauge != null && unit.m_WorkTimeGauge.IsGaugeAcitve())

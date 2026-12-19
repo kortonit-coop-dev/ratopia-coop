@@ -16,7 +16,7 @@ namespace RatopiaCoop.Sync
     {
         public static CitizenSyncManager Instance { get; private set; } = null!;
 
-        public const byte DELTA_FORMAT_VERSION = 2;
+        public const byte DELTA_FORMAT_VERSION = 3;
 
         public static bool IsApplyingRemoteSpawn { get; private set; }
         public static bool IsApplyingRemoteCarry { get; private set; }
@@ -43,9 +43,12 @@ namespace RatopiaCoop.Sync
         private readonly List<AnimalBody> _validAnimals = new List<AnimalBody>(64);
         private readonly List<T_Citizen> _pendingIdentityBatch = new List<T_Citizen>(32);
         private readonly Dictionary<long, float> _unitLastSeen = new Dictionary<long, float>();
-        private readonly Dictionary<int, float> _animalLastSeen = new Dictionary<int, float>();
-        private float _lastAnimalSweepTime;
-        private readonly Dictionary<int, string> _sentCitizenIdentities = new Dictionary<int, string>();
+        private readonly Dictionary<int, int> _animalLastSeen = new();
+        private int _animalSequence, _activeAnimals;
+        private bool _readingAnimals;
+        private readonly Dictionary<int, int> _sentCitizenIdentities = new();
+        private readonly Dictionary<long, Action<T_Citizen>> _pendingIdentity = new();
+        private float _nextNeedsTime;
         private readonly HashSet<int> _receivedAnimalIds = new HashSet<int>();
         private bool _loggedFormatMismatch;
 
@@ -132,6 +135,7 @@ namespace RatopiaCoop.Sync
 
         private void OnNetworkConnected()
         {
+            _nextNeedsTime = 0f;
             _sentCitizenIdentities.Clear();
             _loggedFormatMismatch = false;
             if (CoopNetManager.Instance.IsClient)
@@ -144,6 +148,9 @@ namespace RatopiaCoop.Sync
         {
             _unitLastSeen.Clear();
             _animalLastSeen.Clear();
+            _readingAnimals = false;
+            _pendingIdentity.Clear();
+            _nextNeedsTime = 0f;
             _sentCitizenIdentities.Clear();
             _loggedFormatMismatch = false;
             UnitRegistry.Instance.ResetToAutonomous();
@@ -188,23 +195,18 @@ namespace RatopiaCoop.Sync
             // Host broadcasts periodic delta heartbeat
             if (CoopNetManager.Instance.IsHost)
             {
-                if (Time.time - _lastSyncTime >= _syncInterval)
+                if (Time.time - _lastSyncTime >= _syncInterval || Time.unscaledTime >= _nextNeedsTime)
                 {
                     _lastSyncTime = Time.time;
                     BroadcastDeltaHeartbeat();
                     BroadcastAnimals();
                 }
             }
-            else if (Time.timeScale > 0f && Time.unscaledTime - _lastAnimalSweepTime >= 1.0f)
-            {
-                _lastAnimalSweepTime = Time.unscaledTime;
-                SweepStaleClientAnimals();
-            }
         }
 
         public void TriggerImmediateHeartbeat()
         {
-            _lastSyncTime = 0f;
+            _lastSyncTime = float.NegativeInfinity;
         }
 
         // =========================================================================
@@ -269,6 +271,7 @@ namespace RatopiaCoop.Sync
             writer.Put(pos.y);
             writer.Put(duration);
             writer.Put((short)carriedItem);
+            writer.Put((ushort)Math.Min(ushort.MaxValue, UnitBrainSnapshot.CountCarried(unit, carriedItem)));
 
             bool facingRight = unit.m_Spine != null && unit.m_Spine.skeleton != null && unit.m_Spine.skeleton.ScaleX > 0;
             writer.Put(facingRight);
@@ -443,8 +446,8 @@ namespace RatopiaCoop.Sync
                     _validUnits.Add(u);
                     if (u is T_Citizen cit)
                     {
-                        string keyName = cit.m_UnitName ?? string.Empty;
-                        if (!_sentCitizenIdentities.TryGetValue(cit.m_ID, out string sentName) || sentName != keyName)
+                        int keyName = IdentityHash(cit);
+                        if (!_sentCitizenIdentities.TryGetValue(cit.m_ID, out int sentName) || sentName != keyName)
                         {
                             _sentCitizenIdentities[cit.m_ID] = keyName;
                             _pendingIdentityBatch.Add(cit);
@@ -459,6 +462,8 @@ namespace RatopiaCoop.Sync
                 _pendingIdentityBatch.Clear();
             }
 
+            bool sendNeeds = Time.unscaledTime >= _nextNeedsTime;
+            if (sendNeeds) _nextNeedsTime = Time.unscaledTime + 1f;
             int total = _validUnits.Count;
             if (total == 0) return;
 
@@ -499,6 +504,7 @@ namespace RatopiaCoop.Sync
 
                     short carriedItem = (short)((u.List_Gathering != null && u.List_Gathering.Count > 0) ? u.List_Gathering[0].m_Type : TileType.None);
                     writer.Put(carriedItem);
+                    writer.Put((ushort)Math.Min(ushort.MaxValue, UnitBrainSnapshot.CountCarried(u, (TileType)carriedItem)));
 
                     bool isWorking = u.m_WorkTimeGauge != null && u.m_WorkTimeGauge.IsGaugeAcitve();
                     writer.Put(isWorking);
@@ -541,10 +547,96 @@ namespace RatopiaCoop.Sync
                     writer.Put(u is T_Citizen citG ? citG.m_Gold : 0f);
                     writer.Put(u is T_Citizen citGr ? (byte)Mathf.Clamp((int)citGr.m_Grade, 0, 255) : (byte)0);
                     writer.Put(u is T_Citizen citTax ? citTax.GetAllTaxValue() : 0f);
+                    if (u is T_Citizen details && sendNeeds)
+                    {
+                        writer.Put(true);
+                        WriteNeeds(writer, details);
+                    }
+                    else writer.Put(false);
                 }
 
                 CoopNetManager.Instance.SendPacket(PacketType.CitizenSync, writer, DeliveryMethod.ReliableOrdered);
             }
+        }
+
+        private static int IdentityHash(T_Citizen c)
+        {
+            unchecked
+            {
+                int hash = (c.m_UnitName?.GetHashCode() ?? 0) * 31 + (int)c.m_Gender;
+                hash = (hash * 31 + (int)c.m_Grade) * 31 + (int)NetworkUnitId.FromUnit(c).Kind;
+                if (c.m_SkinInfo?.SkinDic != null)
+                    foreach (var pair in c.m_SkinInfo.SkinDic)
+                        hash = hash * 31 + pair.Key.GetHashCode() ^ (pair.Value?.GetHashCode() ?? 0);
+                return hash;
+            }
+        }
+
+        internal void RefreshDetails()
+        {
+            _sentCitizenIdentities.Clear();
+            _nextNeedsTime = 0f;
+            TriggerImmediateHeartbeat();
+        }
+
+        private static void WriteNeeds(NetDataWriter writer, T_Citizen c)
+        {
+            writer.Put(c.m_Hunger);
+            writer.Put(c.m_Fatigue);
+            writer.Put(c.m_Fun);
+            writer.Put(c.m_Cleanliness);
+            writer.Put(c.m_LifePlus);
+            writer.Put(c.m_LastHappyValue);
+            writer.Put(c.m_ChildID);
+            writer.Put(c.m_EventIndex);
+            writer.Put(c.m_RestReligionHour);
+            byte n = (byte)Math.Min(255, c.m_Happy?.Length ?? 0);
+            writer.Put(n);
+            for (int i = 0; i < n; i++) writer.Put(c.m_Happy![i]);
+            int taxes = c.List_Tax?.Count ?? 0;
+            writer.Put(taxes);
+            for (int i = 0; i < taxes; i++)
+            {
+                writer.Put(c.List_Tax![i].Id ?? string.Empty);
+                writer.Put(c.List_Tax[i].Value);
+            }
+        }
+
+        private static void ReadNeeds(NetDataReader reader, T_Citizen? c)
+        {
+            float hunger = reader.GetFloat(), fatigue = reader.GetFloat(), fun = reader.GetFloat();
+            float clean = reader.GetFloat(), life = reader.GetFloat(), happy = reader.GetFloat();
+            int child = reader.GetInt(), eventIndex = reader.GetInt(), rest = reader.GetInt();
+            int count = reader.GetByte();
+            if (c != null)
+            {
+                c.m_Hunger = hunger;
+                c.m_Fatigue = fatigue;
+                c.m_Fun = fun;
+                c.m_Cleanliness = clean;
+                c.m_LifePlus = life;
+                c.m_LastHappyValue = happy;
+                c.m_ChildID = child;
+                c.m_EventIndex = eventIndex;
+                c.m_RestReligionHour = rest;
+            }
+            for (int i = 0; i < count; i++)
+            {
+                float value = reader.GetFloat();
+                if (c?.m_Happy != null && i < c.m_Happy.Length) c.m_Happy[i] = value;
+            }
+            int taxes = reader.GetInt();
+            if (taxes < 0 || taxes > reader.AvailableBytes / 6) throw new FormatException("Invalid tax list.");
+            if (c != null) c.List_Tax ??= new List<TaxMileInfo>();
+            for (int i = 0; i < taxes; i++)
+            {
+                string key = reader.GetString();
+                float value = reader.GetFloat();
+                if (c == null) continue;
+                if (i == c.List_Tax.Count) c.List_Tax.Add(new TaxMileInfo(key, value));
+                else { c.List_Tax[i].Id = key; c.List_Tax[i].Value = value; }
+            }
+            if (c != null && c.List_Tax.Count > taxes) c.List_Tax.RemoveRange(taxes, c.List_Tax.Count - taxes);
         }
 
         private void BroadcastAnimals()
@@ -564,13 +656,15 @@ namespace RatopiaCoop.Sync
             }
 
             int total = _validAnimals.Count;
-            if (total == 0) return;
-
+            _animalSequence++;
             const int batchSize = 15;
-            for (int offset = 0; offset < total; offset += batchSize)
+            for (int offset = 0; offset < Math.Max(1, total); offset += batchSize)
             {
                 int chunkCount = Mathf.Min(batchSize, total - offset);
                 NetDataWriter writer = new NetDataWriter();
+                writer.Put(_animalSequence);
+                writer.Put(offset == 0);
+                writer.Put(offset + chunkCount == total);
                 writer.Put((short)chunkCount);
 
                 for (int i = 0; i < chunkCount; i++)
@@ -611,6 +705,7 @@ namespace RatopiaCoop.Sync
             if (SaveTransferManager.IsWorldLoading) return;
             if (GameMgr.Instance == null || GameMgr.Instance._T_UnitMgr == null) return;
 
+            if (CoopNetManager.Instance.IsHost && type != PacketType.RequestCitizenCarry) return;
             switch (type)
             {
                 case PacketType.UnitPathCommit:
@@ -689,6 +784,7 @@ namespace RatopiaCoop.Sync
             Vector2 targetPos = new Vector2(reader.GetFloat(), reader.GetFloat());
             float duration = reader.GetFloat();
             TileType carriedItem = (TileType)reader.GetShort();
+            int carriedCount = reader.GetUShort();
             bool facingRight = reader.GetBool();
             bool inBuilding = reader.GetBool();
             EnemyType enemyType = reader.AvailableBytes >= 2 ? (EnemyType)reader.GetShort() : (EnemyType)0;
@@ -711,7 +807,7 @@ namespace RatopiaCoop.Sync
                     ShowWorkGauge = showWorkGauge,
                     WorkGaugeDuration = duration,
                     CarriedItem = carriedItem,
-                    CarriedCount = carriedItem != TileType.None ? 1 : 0,
+                    CarriedCount = carriedCount,
                     InBuilding = inBuilding,
                     FacingRight = facingRight,
                     IsTileTarget = isTileTarget,
@@ -779,6 +875,7 @@ namespace RatopiaCoop.Sync
                 float curHp = reader.GetFloat();
                 string animName = reader.GetString();
                 TileType carriedItem = (TileType)reader.GetShort();
+                int carriedCount = reader.GetUShort();
                 bool isWorking = reader.GetBool();
                 float workProgress = reader.GetFloat();
                 bool isTileTarget = reader.AvailableBytes >= 1 && reader.GetBool();
@@ -790,14 +887,20 @@ namespace RatopiaCoop.Sync
                 byte stateFlags = reader.GetByte();
                 byte diseaseLevel = reader.GetByte();
                 byte cleanliness = reader.GetByte();
-                float gold = reader.AvailableBytes >= 9 ? reader.GetFloat() : 0f;
-                byte grade = reader.AvailableBytes >= 5 ? reader.GetByte() : (byte)0;
-                float pendingTax = reader.AvailableBytes >= 4 ? reader.GetFloat() : 0f;
+                float gold = reader.GetFloat();
+                byte grade = reader.GetByte();
+                float pendingTax = reader.GetFloat();
 
                 NetworkUnitId unitId = new NetworkUnitId(kind, id);
                 _unitLastSeen[unitId.Packed] = now;
 
                 GameUnit unit = GetOrSpawnPuppetUnit(unitId, new Vector2(x, y), enemyType);
+                if (unit is T_Citizen citizen && _pendingIdentity.TryGetValue(unitId.Packed, out var apply))
+                {
+                    _pendingIdentity.Remove(unitId.Packed);
+                    apply(citizen);
+                }
+                if (reader.GetBool()) ReadNeeds(reader, unit as T_Citizen);
                 if (unit != null)
                 {
                     CharState prevState = unit.m_CharState;
@@ -825,7 +928,7 @@ namespace RatopiaCoop.Sync
                         AniState = unit.m_AniState,
                         CurrentAnimName = animName,
                         CarriedItem = carriedItem,
-                        CarriedCount = carriedItem != TileType.None ? 1 : 0,
+                        CarriedCount = carriedCount,
                         IsWorking = isWorking,
                         WorkProgress = workProgress,
                         IsTileTarget = isTileTarget,
@@ -875,8 +978,18 @@ namespace RatopiaCoop.Sync
             if (GameMgr.Instance == null || GameMgr.Instance._AnimalMgr == null) return;
             var animalMgr = GameMgr.Instance._AnimalMgr;
 
+            int sequence = reader.GetInt();
+            bool first = reader.GetBool();
+            bool last = reader.GetBool();
             short count = reader.GetShort();
-            _receivedAnimalIds.Clear();
+            if (count < 0 || count > 15) return;
+            if (first)
+            {
+                _activeAnimals = sequence;
+                _readingAnimals = true;
+                _receivedAnimalIds.Clear();
+            }
+            if (!_readingAnimals || _activeAnimals != sequence) return;
 
             for (int i = 0; i < count; i++)
             {
@@ -917,15 +1030,22 @@ namespace RatopiaCoop.Sync
                     }
                     else
                     {
-                        _animalLastSeen[id] = Time.unscaledTime;
+                        _animalLastSeen[id] = 0;
                         BrainPuppeteer.Instance.ExecuteAnimalPuppet(animal, new Vector2(x, y), facingRight, animName, curHp);
                     }
                 }
+            }
+            if (last)
+            {
+                SweepStaleClientAnimals();
+                _readingAnimals = false;
             }
         }
 
         private GameUnit GetOrSpawnPuppetUnit(NetworkUnitId id, Vector2 pos, EnemyType enemyType)
         {
+            if (id.Id == 777 || id.Id == 778 || id.Kind == NetworkUnitKind.Queen ||
+                id.Kind == NetworkUnitKind.Unknown) return null!;
             if (UnitRegistry.Instance.TryGetUnit(id, out var unit) && unit != null)
             {
                 UnitRegistry.Instance.SetControlMode(unit, BrainControlMode.RemotePuppet);
@@ -1002,9 +1122,27 @@ namespace RatopiaCoop.Sync
                         }
                         break;
                     }
-                    case NetworkUnitKind.Citizen:
-                    default:
+                    case NetworkUnitKind.Baby:
                     {
+                        if (UnitRegistry.Instance.TryGetUnit(NetworkUnitKind.Citizen, id.Id, out _)) return null!;
+                        var baby = unitMgr.MakeBabyRat(null, null, pos);
+                        if (baby == null) break;
+                        baby.m_ID = id.Id;
+                        UnitRegistry.Instance.Register(baby);
+                        UnitRegistry.Instance.SetControlMode(baby, BrainControlMode.RemotePuppet);
+                        return baby;
+                    }
+                    case NetworkUnitKind.Citizen:
+                    {
+                        // A child grows into an adult with the same numeric ID.
+                        if (UnitRegistry.Instance.TryGetUnit(NetworkUnitKind.Baby, id.Id, out var child) && child is BabyRat baby)
+                        {
+                            UnitRegistry.Instance.Unregister(baby);
+                            unitMgr.List_Citizen.Remove(baby);
+                            unitMgr.List_AllTeam.Remove(baby);
+                            if (baby.m_Job != null && baby.m_Job.m_Master == baby) baby.m_Job.m_Master = null;
+                            GameMgr.Instance._PoolMgr.Pool_BabyRat.AddObj(baby.gameObject);
+                        }
                         var citizen = unitMgr.MakeCitizen(pos);
                         if (citizen != null)
                         {
@@ -1035,7 +1173,7 @@ namespace RatopiaCoop.Sync
             if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected || !CoopNetManager.Instance.IsHost) return;
             if (citizen.m_ID == 777 || citizen.m_ID == 778) return;
 
-            _sentCitizenIdentities[citizen.m_ID] = citizen.m_UnitName ?? string.Empty;
+            _sentCitizenIdentities[citizen.m_ID] = IdentityHash(citizen);
             _pendingIdentityBatch.Clear();
             _pendingIdentityBatch.Add(citizen);
             SendCitizenIdentityBatch(_pendingIdentityBatch);
@@ -1056,6 +1194,7 @@ namespace RatopiaCoop.Sync
                 for (int i = 0; i < count; i++)
                 {
                     var c = citizens[offset + i];
+                    writer.Put((byte)NetworkUnitId.FromUnit(c).Kind);
                     writer.Put(c.m_ID);
                     writer.Put((byte)c.m_Gender);
                     writer.Put((byte)c.m_Grade);
@@ -1087,11 +1226,11 @@ namespace RatopiaCoop.Sync
             if (reader.AvailableBytes < 2) return;
 
             short count = reader.GetShort();
-            var unitMgr = GameMgr.Instance?._T_UnitMgr;
 
             for (int i = 0; i < count; i++)
             {
                 if (reader.AvailableBytes < 8) break;
+                var kind = (NetworkUnitKind)reader.GetByte();
                 int id = reader.GetInt();
                 Gender gender = (Gender)reader.GetByte();
                 CitizenGrade grade = (CitizenGrade)reader.GetByte();
@@ -1107,64 +1246,60 @@ namespace RatopiaCoop.Sync
                     skinEntries?.Add(new KeyValuePair<string, string>(k, v));
                 }
 
-                T_Citizen? citizen = null;
-                if (UnitRegistry.Instance.TryGetUnit(new NetworkUnitId(NetworkUnitKind.Citizen, id), out var regUnit) && regUnit is T_Citizen regCit)
+                var key = new NetworkUnitId(kind, id);
+                void Apply(T_Citizen citizen)
                 {
-                    citizen = regCit;
-                }
-                else if (unitMgr != null)
-                {
-                    citizen = unitMgr.FindCitizen(id) ?? unitMgr.FindDeathCitizen(id);
-                }
-
-                if (citizen == null) continue;
-
-                try
-                {
-                    bool appearanceChanged = citizen.m_Gender != gender || citizen.m_Grade != grade;
-                    citizen.m_Gender = gender;
-                    citizen.m_Grade = grade;
-                    citizen.m_UnitName = unitName;
-
-                    if (skinEntries != null && skinEntries.Count > 0 && citizen.m_SkinInfo != null && citizen.m_SkinInfo.SkinDic != null)
+                    try
                     {
-                        bool skinDiff = citizen.m_SkinInfo.SkinDic.Count != skinEntries.Count;
-                        if (!skinDiff)
+                        bool appearanceChanged = citizen.m_Gender != gender || citizen.m_Grade != grade;
+                        citizen.m_Gender = gender;
+                        citizen.m_Grade = grade;
+                        citizen.m_UnitName = unitName;
+
+                        if (skinEntries != null && skinEntries.Count > 0 && citizen.m_SkinInfo != null && citizen.m_SkinInfo.SkinDic != null)
                         {
-                            for (int s = 0; s < skinEntries.Count; s++)
+                            bool skinDiff = citizen.m_SkinInfo.SkinDic.Count != skinEntries.Count;
+                            if (!skinDiff)
                             {
-                                var kv = skinEntries[s];
-                                if (!citizen.m_SkinInfo.SkinDic.TryGetValue(kv.Key, out var curVal) || curVal != kv.Value)
+                                for (int s = 0; s < skinEntries.Count; s++)
                                 {
-                                    skinDiff = true;
-                                    break;
+                                    var kv = skinEntries[s];
+                                    if (!citizen.m_SkinInfo.SkinDic.TryGetValue(kv.Key, out var curVal) || curVal != kv.Value)
+                                    {
+                                        skinDiff = true;
+                                        break;
+                                    }
+                                }
+                            }
+
+                            if (skinDiff || appearanceChanged)
+                            {
+                                citizen.m_SkinInfo.m_Gender = gender;
+                                citizen.m_SkinInfo.SkinDic.Clear();
+                                for (int s = 0; s < skinEntries.Count; s++)
+                                {
+                                    var kv = skinEntries[s];
+                                    citizen.m_SkinInfo.SkinDic[kv.Key] = kv.Value;
+                                }
+                                if (citizen.m_SkinInfo.m_Skin != null && citizen.m_SkinInfo.m_SkeletonData != null)
+                                {
+                                    citizen.m_SkinInfo.SkinSet(citizen.m_SkinInfo.m_Skin, citizen.m_SkinInfo.m_SkeletonData);
+                                    citizen.m_SkinInfo.UpdateCombinedSkin();
                                 }
                             }
                         }
 
-                        if (skinDiff || appearanceChanged)
-                        {
-                            citizen.m_SkinInfo.m_Gender = gender;
-                            citizen.m_SkinInfo.SkinDic.Clear();
-                            for (int s = 0; s < skinEntries.Count; s++)
-                            {
-                                var kv = skinEntries[s];
-                                citizen.m_SkinInfo.SkinDic[kv.Key] = kv.Value;
-                            }
-                            if (citizen.m_SkinInfo.m_Skin != null && citizen.m_SkinInfo.m_SkeletonData != null)
-                            {
-                                citizen.m_SkinInfo.SkinSet(citizen.m_SkinInfo.m_Skin, citizen.m_SkinInfo.m_SkeletonData);
-                                citizen.m_SkinInfo.UpdateCombinedSkin();
-                            }
-                        }
+                        citizen.NameUpdate();
                     }
-
-                    citizen.NameUpdate();
+                    catch (Exception ex)
+                    {
+                        Plugin.Log.LogWarning($"[CitizenSyncManager] HandleClientUnitIdentitySync warning for id={id}: {ex.Message}");
+                    }
                 }
-                catch (Exception ex)
-                {
-                    Plugin.Log.LogWarning($"[CitizenSyncManager] HandleClientUnitIdentitySync warning for id={id}: {ex.Message}");
-                }
+                if (UnitRegistry.Instance.TryGetUnit(key, out var found) && found is T_Citizen citizen)
+                    Apply(citizen);
+                else
+                    _pendingIdentity[key.Packed] = Apply;
             }
         }
 
@@ -1779,15 +1914,17 @@ namespace RatopiaCoop.Sync
         {
             if (_animalLastSeen.Count == 0) return;
 
-            float now = Time.unscaledTime;
             List<int>? staleIds = null;
             foreach (var kv in _animalLastSeen)
             {
-                if (now - kv.Value > 3.0f)
-                {
-                    staleIds ??= new List<int>();
-                    staleIds.Add(kv.Key);
-                }
+                if (_receivedAnimalIds.Contains(kv.Key)) continue;
+                staleIds ??= new List<int>();
+                staleIds.Add(kv.Key);
+            }
+            if (staleIds != null)
+            {
+                for (int i = staleIds.Count - 1; i >= 0; i--)
+                    if (++_animalLastSeen[staleIds[i]] < 3) staleIds.RemoveAt(i);
             }
 
             if (staleIds == null) return;

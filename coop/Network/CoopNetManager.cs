@@ -12,7 +12,7 @@ namespace RatopiaCoop.Network
         public static CoopNetManager Instance { get; private set; } = null!;
 
         public const int DEFAULT_PORT = 7777;
-        public const string CONNECTION_KEY = "RatopiaCoop_v2";
+        public const string CONNECTION_KEY = "RatopiaCoop_" + Plugin.PLUGIN_VERSION;
 
         private LiteNetLib.NetManager? _netManager;
         private NetPeer? _serverPeer; // Set on Client
@@ -48,21 +48,38 @@ namespace RatopiaCoop.Network
         private void Update()
         {
             _netManager?.PollEvents();
+            if (_pendingStop != null)
+            {
+                string reason = _pendingStop;
+                Stop();
+                StatusMessage = reason;
+            }
         }
 
-        public bool StartHost(int port = DEFAULT_PORT)
+        public bool StartHost(int port = DEFAULT_PORT) => StartHost(port, false);
+
+        public bool StartHost(int port, bool loopbackOnly)
         {
+            if (!Sync.SaveTransferManager.CanHost)
+            {
+                StatusMessage = "Load a local colony before hosting.";
+                return false;
+            }
+            if (port < 1 || port > 65535) { StatusMessage = "Invalid port"; return false; }
             Stop();
 
             _netManager = new LiteNetLib.NetManager(this)
             {
                 AutoRecycle = true,
+                ChannelsCount = 3,
                 BroadcastReceiveEnabled = true,
                 UnconnectedMessagesEnabled = true,
                 IPv6Enabled = false
             };
 
-            bool success = _netManager.Start(port);
+            bool success = loopbackOnly
+                ? _netManager.Start(IPAddress.Loopback, IPAddress.IPv6Loopback, port)
+                : _netManager.Start(port);
             if (success)
             {
                 IsHost = true;
@@ -82,11 +99,13 @@ namespace RatopiaCoop.Network
 
         public bool Connect(string hostIp, int port = DEFAULT_PORT)
         {
+            if (port < 1 || port > 65535) { StatusMessage = "Invalid port"; return false; }
             Stop();
 
             _netManager = new LiteNetLib.NetManager(this)
             {
                 AutoRecycle = true,
+                ChannelsCount = 3,
                 IPv6Enabled = false
             };
 
@@ -107,6 +126,29 @@ namespace RatopiaCoop.Network
             return _serverPeer != null;
         }
 
+        private bool _sessionOpen;
+        private string? _pendingStop;
+
+        internal void AbortSession(string reason)
+        {
+            _pendingStop = reason; // Defer Stop until PollEvents has returned.
+        }
+
+        private void EndSession()
+        {
+            if (!_sessionOpen) return;
+            _sessionOpen = false;
+            if (OnDisconnectedEvent != null)
+            {
+                foreach (Action cleanup in OnDisconnectedEvent.GetInvocationList())
+                {
+                    try { cleanup(); }
+                    catch (Exception ex) { Plugin.Log.LogError($"[CoopNetManager] Disconnect cleanup: {ex}"); }
+                }
+            }
+            RatopiaCoop.Patches.SystemPatches.ResetPauseSyncCache();
+        }
+
         public void Stop()
         {
             if (_netManager != null)
@@ -117,11 +159,12 @@ namespace RatopiaCoop.Network
 
             _serverPeer = null;
             _clientPeer = null;
+            EndSession();
+            _pendingStop = null;
             IsHost = false;
             IsClient = false;
             StatusMessage = "Offline";
-            OnDisconnectedEvent?.Invoke();
-            RatopiaCoop.Patches.SystemPatches.ResetPauseSyncCache();
+
         }
 
         public void SendPacket(PacketType type, NetDataWriter writer, DeliveryMethod deliveryMethod = DeliveryMethod.ReliableOrdered)
@@ -142,13 +185,19 @@ namespace RatopiaCoop.Network
                     }
                 }
 
+                // Keep commands ordered together. Movement and unit heartbeats can advance independently.
+                byte channel = type == PacketType.PlayerPosition ? (byte)1 :
+                    type == PacketType.CitizenSync || type == PacketType.AnimalSync ||
+                    type == PacketType.UnitPathCommit || type == PacketType.UnitAction ||
+                    type == PacketType.UnitIdentitySync || type == PacketType.UnitDeathEvent ||
+                    type == PacketType.AnimalDeath ? (byte)2 : (byte)0;
                 if (IsHost)
                 {
-                    _clientPeer?.Send(finalWriter, deliveryMethod);
+                    _clientPeer?.Send(finalWriter, channel, deliveryMethod);
                 }
                 else if (IsClient)
                 {
-                    _serverPeer?.Send(finalWriter, deliveryMethod);
+                    _serverPeer?.Send(finalWriter, channel, deliveryMethod);
                 }
             }
             catch (Exception ex)
@@ -207,6 +256,7 @@ namespace RatopiaCoop.Network
                 StatusMessage = $"Connected to Host ({peer})";
             }
 
+            _sessionOpen = true;
             OnConnectedEvent?.Invoke();
             RatopiaCoop.Patches.SystemPatches.ResetPauseSyncCache();
         }
@@ -240,18 +290,20 @@ namespace RatopiaCoop.Network
                 }
             }
 
-            OnDisconnectedEvent?.Invoke();
-            RatopiaCoop.Patches.SystemPatches.ResetPauseSyncCache();
+            else return;
+            EndSession();
+            if (IsClient) IsClient = false;
         }
 
         public void OnNetworkReceive(NetPeer peer, NetPacketReader reader, byte channelNumber, DeliveryMethod deliveryMethod)
         {
-            if (reader.AvailableBytes < 1) return;
+            if (!_sessionOpen || _pendingStop != null || peer != (IsHost ? _clientPeer : _serverPeer) || reader.AvailableBytes < 1) return;
 
             byte typeByte = reader.GetByte();
             PacketType type = (PacketType)typeByte;
 
-            OnPacketReceivedEvent?.Invoke(type, reader);
+            try { OnPacketReceivedEvent?.Invoke(type, reader); }
+            catch (Exception ex) { Plugin.Log.LogError($"[CoopNetManager] Failed to apply {type}: {ex}"); }
         }
 
         public void OnNetworkError(IPEndPoint endPoint, SocketError socketError)

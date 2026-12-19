@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace RatopiaCoop.Sync
 {
-    public class WorldSyncManager : MonoBehaviour
+    public partial class WorldSyncManager : MonoBehaviour
     {
         public static WorldSyncManager Instance { get; private set; } = null!;
 
@@ -67,7 +67,7 @@ namespace RatopiaCoop.Sync
             public bool CustomActivation;
             public short ProductIndex;
             public short RecipeNum;
-            public short MilitaryIndex;
+            public int MilitaryIndex;
             public short ProductType;
             public byte Variation;
             public int MasterId;
@@ -86,7 +86,7 @@ namespace RatopiaCoop.Sync
                     CustomActivation = b.m_CustomActivation,
                     ProductIndex = (short)b.m_ProductIndex,
                     RecipeNum = (short)b.m_RecipeNum,
-                    MilitaryIndex = (short)b.m_MilitaryIndex,
+                    MilitaryIndex = b.m_MilitaryIndex,
                     ProductType = (short)b.m_ProductType,
                     Variation = (byte)Mathf.Clamp(b.m_VariationNum, 0, 255),
                     MasterId = b.m_Master != null ? b.m_Master.m_ID : 0
@@ -142,6 +142,8 @@ namespace RatopiaCoop.Sync
             _pendingWorldObjPositions.Clear();
             _contaminantsDirty = false;
             _activeClientBuildingBatchSeq = 0;
+            _buildingLinks.Clear();
+            ResetEnvironment();
         }
 
         private void Update()
@@ -149,15 +151,17 @@ namespace RatopiaCoop.Sync
             // Host sends periodic time & pause sync to keep both games synchronized
             if (CoopNetManager.Instance != null && CoopNetManager.Instance.IsHost && CoopNetManager.Instance.IsConnected)
             {
-                if (Time.time - _lastTimeSync >= _timeSyncInterval)
+                if (SaveTransferManager.IsWorldLoading) return;
+                if (Time.unscaledTime - _lastTimeSync >= _timeSyncInterval)
                 {
-                    _lastTimeSync = Time.time;
+                    _lastTimeSync = Time.unscaledTime;
                     SendTimeSync();
                 }
 
                 UpdateWorldObjects();
                 UpdateContaminants();
                 UpdateBuildingsSync();
+                UpdateEnvironment();
             }
         }
 
@@ -250,13 +254,15 @@ namespace RatopiaCoop.Sync
             CoopNetManager.Instance.SendPacket(PacketType.BuildingCompleted, writer, DeliveryMethod.ReliableOrdered);
         }
 
-        public void SendBuildingDemolished(float x, float y)
+        public void SendBuildingDemolished(Building building)
         {
             if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected || !CoopNetManager.Instance.IsHost) return;
 
             NetDataWriter writer = new NetDataWriter();
-            writer.Put(x);
-            writer.Put(y);
+            if (building == null || building.m_Info == null) return;
+            writer.Put(building.Pos_Tile.x);
+            writer.Put(building.Pos_Tile.y);
+            writer.Put((short)building.m_Info.Name);
             CoopNetManager.Instance.SendPacket(PacketType.BuildingDemolished, writer, DeliveryMethod.ReliableOrdered);
         }
 
@@ -385,7 +391,7 @@ namespace RatopiaCoop.Sync
             writer.Put(sys.m_Hour);
             writer.Put(sys.m_Minute);
             writer.Put(weather != null ? (int)weather.m_SeasonState : 0);
-            writer.Put(sys.IsGamePause());
+            writer.Put(sys.IsGamePause() || Time.timeScale <= 0f);
             writer.Put(Time.timeScale);
             writer.Put((byte)(weather != null ? weather.m_WeatherState : WeatherState.Sunny));
 
@@ -406,6 +412,19 @@ namespace RatopiaCoop.Sync
         {
             switch (type)
             {
+                case PacketType.WaterCells:
+                case PacketType.MapObjects:
+                case PacketType.RandomEvents:
+                    if (CoopNetManager.Instance.IsClient && !SaveTransferManager.IsWorldLoading)
+                    {
+                        if (type == PacketType.WaterCells) ReceiveWater(reader);
+                        else if (type == PacketType.MapObjects) ReceiveObjects(reader);
+                        else ReceiveEvents(reader);
+                    }
+                    break;
+                case PacketType.MilitaryOrder:
+                    if (!SaveTransferManager.IsWorldLoading) MilitaryOrderPatches.Receive(reader);
+                    break;
                 case PacketType.TileDestroyed:
                 {
                     // Host is the authority - Host must NEVER accept TileDestroyed from a client!
@@ -507,14 +526,14 @@ namespace RatopiaCoop.Sync
 
                     float x = reader.GetFloat();
                     float y = reader.GetFloat();
-                    ApplyRemoteBuildingDemolished(x, y);
+                    if (reader.AvailableBytes == 2) ApplyRemoteBuildingDemolished(x, y, (BuildingName)reader.GetShort());
                     break;
                 }
                 case PacketType.TimeSync:
                 {
                     if (CoopNetManager.Instance.IsHost) break;
                     // BUG FIX #8: More robust time synchronization
-                    if (reader.AvailableBytes >= 20)
+                    if (!SaveTransferManager.IsWorldLoading && reader.AvailableBytes >= 22)
                     {
                         int day = reader.GetInt();
                         int hour = reader.GetInt();
@@ -526,6 +545,7 @@ namespace RatopiaCoop.Sync
 
                         ApplyRemoteTime(day, hour, min, season, weatherStateByte);
                         SystemPatches.ApplyNetworkPause(isPaused, timeScale);
+                        SaveTransferManager.Instance?.ClientClockReceived();
                     }
                     break;
                 }
@@ -539,6 +559,7 @@ namespace RatopiaCoop.Sync
                         float timeScale = reader.GetFloat();
                         SystemPatches.ApplyNetworkPause(isPaused, timeScale);
 
+                        SaveTransferManager.Instance?.ClientClockReceived();
                         Plugin.Log.LogInfo($"[WorldSyncManager] Received GamePause: paused={isPaused}, timeScale={timeScale}");
 
                         // Send acknowledgment back to host
@@ -1153,7 +1174,7 @@ namespace RatopiaCoop.Sync
             Scan(bMgr.List_Building);
             if (best == null) Scan(bMgr.List_HeavyWire);
             if (best == null) Scan(bMgr.List_Wallpaper);
-            return best ?? FindBuildingAt(posX, posY);
+            return hasName ? best : null;
         }
 
         private void HandleCitizenAssignmentPacket(NetDataReader reader)
@@ -1172,11 +1193,24 @@ namespace RatopiaCoop.Sync
                 by = reader.GetFloat();
             }
 
+            Building? targetBld = hasBuilding ? FindBuildingByNameAndPos(bName, bx, by) : null;
+            if (hasBuilding && targetBld == null) return;
+            if (citizenId == 0 && op == 1 && targetBld != null && CoopNetManager.Instance.IsClient)
+            {
+                try
+                {
+                    IsApplyingCitizenAssignment = true;
+                    if (targetBld.m_Master != null && targetBld.m_Master.m_Job == targetBld)
+                        targetBld.m_Master.JobFire(false);
+                    targetBld.m_Master = null;
+                    targetBld.m_BuildInfoUI?.UnitUnBatch();
+                }
+                finally { IsApplyingCitizenAssignment = false; }
+                return;
+            }
             var unitMgr = GameMgr.Instance?._T_UnitMgr;
             var citizen = unitMgr?.List_Citizen?.Find(c => c != null && c.m_ID == citizenId);
             if (citizen == null) return;
-
-            Building? targetBld = hasBuilding ? FindBuildingByNameAndPos(bName, bx, by) : null;
 
             if (CoopNetManager.Instance.IsHost)
             {
@@ -1207,16 +1241,21 @@ namespace RatopiaCoop.Sync
                         if (citizen.m_Job != null) citizen.JobFire(extra != 0);
                         else SendCitizenAssignment(citizen.m_ID, 1, null, 0);
                         break;
-                    case 2 when targetBld is Building_House:
-                        if (citizen.m_Home != targetBld)
+                    case 2 when targetBld is Building_House home:
+                        if (home.Arr_Master == null || extra < 0 || extra >= home.Arr_Master.Length ||
+                            (home.Arr_Master[extra] != null && home.Arr_Master[extra] != citizen))
+                        {
+                            var current = citizen.m_Home;
+                            if (current != null) SendCitizenAssignment(citizen.m_ID, 2, current, current.GetMySeatNum(citizen));
+                            else SendCitizenAssignment(citizen.m_ID, 3, null, 0);
+                            break;
+                        }
+                        if (citizen.m_Home != home || home.GetMySeatNum(citizen) != extra)
                         {
                             if (citizen.m_Home != null) citizen.HomeFire();
-                            citizen.HomeSet(targetBld, extra);
+                            citizen.HomeSet(home, extra);
                         }
-                        else
-                        {
-                            SendCitizenAssignment(citizen.m_ID, 2, targetBld, extra);
-                        }
+                        else SendCitizenAssignment(citizen.m_ID, 2, home, home.GetMySeatNum(citizen));
                         break;
                     case 3:
                         if (citizen.m_Home != null) citizen.HomeFire();
@@ -1252,8 +1291,8 @@ namespace RatopiaCoop.Sync
                         if (citizen.m_Job != null) citizen.JobFire(extra != 0);
                         break;
                     case 2 when targetBld is Building_House house:
-                        if (house.Arr_Master != null && extra >= 0 && extra < house.Arr_Master.Length &&
-                            house.Arr_Master[extra] != null && house.Arr_Master[extra] != citizen)
+                        if (house.Arr_Master == null || extra < 0 || extra >= house.Arr_Master.Length) break;
+                        if (house.Arr_Master[extra] != null && house.Arr_Master[extra] != citizen)
                         {
                             house.Arr_Master[extra].HomeFire();
                         }
@@ -1470,11 +1509,11 @@ namespace RatopiaCoop.Sync
             }
         }
 
-        private void ApplyRemoteBuildingDemolished(float x, float y)
+        private void ApplyRemoteBuildingDemolished(float x, float y, BuildingName name)
         {
             if (GameMgr.Instance == null || GameMgr.Instance._BuildingMgr == null) return;
 
-            var target = FindBuildingAt(x, y);
+            var target = FindBuildingByNameAndPos(name.ToString(), x, y);
             if (target != null)
             {
                 try
@@ -1667,6 +1706,36 @@ namespace RatopiaCoop.Sync
             }
         }
 
+        // The last callback changes from Action to Action<AudioActor> in 1.0.00600.
+        private static readonly MethodInfo? WeatherAudio = Array.Find(
+            typeof(CasselGames.Audio.AudioController).GetMethods(BindingFlags.Static | BindingFlags.Public),
+            method =>
+            {
+                if (method.Name != "PlayENVEffectSequence") return false;
+                var args = method.GetParameters();
+                return args.Length >= 4 && args[0].ParameterType == typeof(string) &&
+                    args[1].ParameterType == typeof(CasselGames.Audio.TypeAudioCurve) &&
+                    args[2].ParameterType == typeof(float) && args[3].ParameterType == typeof(float);
+            });
+
+        private static void PlayWeatherSound(string key)
+        {
+            if (WeatherAudio == null) return;
+            try
+            {
+                var parameters = WeatherAudio.GetParameters();
+                object?[] args = new object?[parameters.Length];
+                args[0] = key;
+                args[1] = CasselGames.Audio.TypeAudioCurve.Linear;
+                args[2] = 1f;
+                args[3] = 2f;
+                for (int i = 4; i < args.Length; i++)
+                    args[i] = parameters[i].HasDefaultValue ? parameters[i].DefaultValue : null;
+                WeatherAudio.Invoke(null, args);
+            }
+            catch (Exception ex) { Plugin.Log.LogWarning($"[Weather] Could not play {key}: {ex.Message}"); }
+        }
+
         private static void UpdateClientDarkCloudVisuals(WeatherMgr weather, WeatherState targetWeather)
         {
             var dc = weather.m_DarkCloud;
@@ -1729,17 +1798,17 @@ namespace RatopiaCoop.Sync
                     if (objClouds != null) objClouds.SetActive(true);
                     if (objStormRain != null) objStormRain.SetActive(true);
                     if (dc.Obj_StormEffect != null) dc.Obj_StormEffect.SetActive(true);
-                    CasselGames.Audio.AudioController.PlayENVEffectSequence("ENV_HeavyRain", CasselGames.Audio.TypeAudioCurve.Linear, 1f, 2f);
+                    PlayWeatherSound("ENV_HeavyRain");
                     break;
                 case WeatherState.Blizzard:
                     weather.m_CamEffect?.WeatherEffectSet(targetWeather);
                     if (dc.Obj_Blizzard != null) dc.Obj_Blizzard.SetActive(true);
-                    CasselGames.Audio.AudioController.PlayENVEffectSequence("ENV_Blizard", CasselGames.Audio.TypeAudioCurve.Linear, 1f, 2f);
+                    PlayWeatherSound("ENV_Blizard");
                     break;
                 case WeatherState.Drought:
                     weather.m_CamEffect?.WeatherEffectSet(targetWeather);
                     if (dc.Obj_DroughtEffect != null) dc.Obj_DroughtEffect.SetActive(true);
-                    CasselGames.Audio.AudioController.PlayENVEffectSequence("ENV_Drought", CasselGames.Audio.TypeAudioCurve.Linear, 1f, 2f);
+                    PlayWeatherSound("ENV_Drought");
                     break;
                 case WeatherState.Swarm:
                     weather.m_CamEffect?.WeatherEffectSet(targetWeather);
@@ -1748,7 +1817,7 @@ namespace RatopiaCoop.Sync
                         objSwarm.SetActive(true);
                         objSwarm.transform.position = new Vector3(qPos.x - 18f, qPos.y, 0f);
                     }
-                    CasselGames.Audio.AudioController.PlayENVEffectSequence("ENV_Drought", CasselGames.Audio.TypeAudioCurve.Linear, 1f, 2f);
+                    PlayWeatherSound("ENV_Drought");
                     break;
             }
         }
@@ -1859,21 +1928,25 @@ namespace RatopiaCoop.Sync
 
         private void HandleClientBlueprintDeposit(float x, float y, TileType tileType, int count)
         {
-            var bp = FindBlueprintAt(x, y);
-            if (bp == null) return;
-
-            var clientWorker = QueenSyncManager.Instance?.Player2Worker;
-            bool added = bp.AddMatValue(tileType, count);
-            if (added && clientWorker != null)
+            try
             {
-                for (int i = 0; i < count; i++)
-                {
-                    clientWorker.Remove_GatheringObj(tileType);
-                }
-            }
-            else if (!added)
-            {
+                var bp = FindBlueprintAt(x, y);
+                if (bp == null || bp.m_BuildState == BP_State.Finish) return;
+                DepositMaterial(bp.m_MatBox, tileType, count, bp.AddMatValue);
                 SendBlueprintProgress(bp);
+            }
+            finally { ItemSyncManager.ConfirmHands(); }
+        }
+
+        private static void DepositMaterial(BP_MatBox box, TileType type, int requested, System.Func<TileType, int, bool> add)
+        {
+            if (box?.m_Slot == null) return;
+            foreach (var slot in box.m_Slot)
+            {
+                if (slot == null || !slot.gameObject.activeSelf || slot.m_TileType != type || slot.m_CurNum >= slot.m_NeedNum) continue;
+                int room = slot.m_NeedNum - slot.m_CurNum;
+                ItemSyncManager.DepositFromHands(type, Math.Min(requested, room), n => add(type, n));
+                return;
             }
         }
 
@@ -2502,15 +2575,18 @@ namespace RatopiaCoop.Sync
 
         public void SendBuildingLink(byte linkKind, Building? src, Building? dst, bool toHost)
         {
-            if (src == null || dst == null || SaveTransferManager.IsWorldLoading) return;
+            if (src == null || src.m_Info == null || (linkKind == 3 && dst == null) || SaveTransferManager.IsWorldLoading) return;
             if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected) return;
 
             NetDataWriter writer = new NetDataWriter();
             writer.Put(linkKind);
             writer.Put(src.Pos_Tile.x);
             writer.Put(src.Pos_Tile.y);
-            writer.Put(dst.Pos_Tile.x);
-            writer.Put(dst.Pos_Tile.y);
+            writer.Put(dst != null ? dst.Pos_Tile.x : 0f);
+            writer.Put(dst != null ? dst.Pos_Tile.y : 0f);
+            writer.Put(dst != null);
+            writer.Put(dst != null ? (short)dst.m_Info.Name : (short)0);
+            writer.Put((short)src.m_Info.Name);
             CoopNetManager.Instance.SendPacket(toHost ? PacketType.RequestBuildingLink : PacketType.BuildingLinkSync, writer, DeliveryMethod.ReliableOrdered);
         }
 
@@ -2561,8 +2637,13 @@ namespace RatopiaCoop.Sync
                 return;
             }
 
-            Building? dst = FindBuildingAt(dstX, dstY);
-            if (dst == null) return;
+            if (linkKind > 3 || reader.AvailableBytes != 5) return;
+            bool linked = reader.GetBool();
+            var dstName = (BuildingName)reader.GetShort();
+            var srcName = (BuildingName)reader.GetShort();
+            src = FindBuildingByNameAndPos(srcName.ToString(), srcX, srcY);
+            Building? dst = linked ? FindBuildingByNameAndPos(dstName.ToString(), dstX, dstY) : null;
+            if (src == null || (linked && dst == null) || (linkKind == 3 && dst == null)) return;
 
             try
             {
@@ -2581,7 +2662,7 @@ namespace RatopiaCoop.Sync
                         else
                             src.m_End_Building = dst;
                         break;
-                    case 3:
+                    case 3 when dst != null:
                         Helpers.CopyBuildSetting(src, dst);
                         break;
                 }
@@ -2599,7 +2680,7 @@ namespace RatopiaCoop.Sync
             {
                 SendBuildingLink(linkKind, src, dst, toHost: false);
                 SendSingleBuildingState(src);
-                if (linkKind == 3) SendSingleBuildingState(dst);
+                if (linkKind == 3 && dst != null) SendSingleBuildingState(dst);
             }
         }
 
@@ -2749,10 +2830,34 @@ namespace RatopiaCoop.Sync
                     writer.Put(sig.ProductType);
                     writer.Put(sig.Variation);
                     writer.Put(sig.MasterId);
+                    new BuildingRef(list[offset + i].m_Start_Building).Write(writer);
+                    new BuildingRef(list[offset + i].m_End_Building).Write(writer);
+                    new BuildingRef((list[offset + i] as Building_ElecBase)?.m_BatteryBuilding).Write(writer);
                 }
 
                 CoopNetManager.Instance.SendPacket(PacketType.BuildingBatchSync, writer, DeliveryMethod.ReliableOrdered);
             }
+        }
+
+        // A complete row is 36 bytes plus three references (name, x, y).
+        internal const int BuildingRowBytes = 66;
+        private readonly List<(Building source, BuildingRef start, BuildingRef end, BuildingRef battery)> _buildingLinks = new();
+
+        private readonly struct BuildingRef
+        {
+            private readonly short _name;
+            private readonly float _x, _y;
+            internal BuildingRef(Building? b)
+            {
+                _name = b == null || b.m_Info == null ? (short)-1 : (short)b.m_Info.Name;
+                _x = b != null ? b.Pos_Tile.x : 0f;
+                _y = b != null ? b.Pos_Tile.y : 0f;
+            }
+            private BuildingRef(short name, float x, float y) { _name = name; _x = x; _y = y; }
+            internal static BuildingRef Read(NetDataReader r) => new BuildingRef(r.GetShort(), r.GetFloat(), r.GetFloat());
+            internal void Write(NetDataWriter w) { w.Put(_name); w.Put(_x); w.Put(_y); }
+            internal Building? Resolve() => _name == -1 ? null :
+                FindBuildingByNameAndPos(((BuildingName)_name).ToString(), _x, _y);
         }
 
         private void HandleBuildingBatchSync(NetDataReader reader)
@@ -2762,7 +2867,19 @@ namespace RatopiaCoop.Sync
             bool isFirst = reader.GetBool();
             bool isLast = reader.GetBool();
             short count = reader.GetShort();
-
+            if (count < 0 || reader.AvailableBytes != count * BuildingRowBytes ||
+                (!isFirst && seq != _activeClientBuildingBatchSeq))
+            {
+                _buildingLinks.Clear();
+                _seenClientBuildingsInBatch.Clear();
+                _activeClientBuildingBatchSeq = unchecked((ushort)(seq - 1));
+                return;
+            }
+            if (isFirst)
+            {
+                _activeClientBuildingBatchSeq = seq;
+                _buildingLinks.Clear();
+            }
             if (isFullBatch && isFirst)
             {
                 _activeClientBuildingBatchSeq = seq;
@@ -2773,7 +2890,7 @@ namespace RatopiaCoop.Sync
             {
                 IsApplyingRemoteBuildingWork = true;
 
-                for (int i = 0; i < count && reader.AvailableBytes >= 30; i++)
+                for (int i = 0; i < count; i++)
                 {
                     BuildingName name = (BuildingName)reader.GetShort();
                     float posX = reader.GetFloat();
@@ -2785,10 +2902,13 @@ namespace RatopiaCoop.Sync
                     bool customActivation = reader.GetBool();
                     short productIndex = reader.GetShort();
                     short recipeNum = reader.GetShort();
-                    short militaryIndex = reader.GetShort();
+                    int militaryIndex = reader.GetInt();
                     short productType = reader.GetShort();
                     byte variation = reader.GetByte();
-                    int masterId = reader.AvailableBytes >= 4 ? reader.GetInt() : -1;
+                    int masterId = reader.GetInt();
+                    var start = BuildingRef.Read(reader);
+                    var end = BuildingRef.Read(reader);
+                    var battery = BuildingRef.Read(reader);
 
                     Building? bld = FindBuildingByNameAndPos(name.ToString(), posX, posY);
                     if (bld == null && GameMgr.Instance?._BuildingMgr != null)
@@ -2811,6 +2931,7 @@ namespace RatopiaCoop.Sync
 
                     if (bld == null || bld.m_Demolition) continue;
 
+                    _buildingLinks.Add((bld, start, end, battery));
                     if (isFullBatch && _activeClientBuildingBatchSeq == seq)
                     {
                         _seenClientBuildingsInBatch.Add(bld);
@@ -2883,7 +3004,15 @@ namespace RatopiaCoop.Sync
                         }
                     }
 
-                    if (masterId >= 0)
+                    if (bld.m_Info?.Ability == BuildAbility.WeddingStatue)
+                    {
+                        var baby = masterId == 0 ? null : GameMgr.Instance?._T_UnitMgr?.FindCitizen(masterId) as BabyRat;
+                        if (bld.m_Master is BabyRat previous && previous != baby && previous.m_Job == bld)
+                            previous.m_Job = null;
+                        bld.m_Master = baby;
+                        if (baby != null) baby.m_Job = bld;
+                    }
+                    else if (!(bld is Building_House))
                     {
                         int localMasterId = bld.m_Master != null ? bld.m_Master.m_ID : 0;
                         if (localMasterId != masterId)
@@ -2902,7 +3031,7 @@ namespace RatopiaCoop.Sync
                                 else
                                 {
                                     var cit = GameMgr.Instance?._T_UnitMgr?.FindCitizen(masterId);
-                                    if (cit != null)
+                                    if (cit != null && !(cit is BabyRat))
                                     {
                                         if (bld.m_Master != null && bld.m_Master != cit)
                                         {
@@ -2912,6 +3041,7 @@ namespace RatopiaCoop.Sync
                                         {
                                             cit.JobFire();
                                         }
+                                        bld.m_Master = cit;
                                         cit.JobSet(bld);
                                         bld.m_BuildInfoUI?.InfoUpdate();
                                     }
@@ -2923,6 +3053,18 @@ namespace RatopiaCoop.Sync
                             }
                         }
                     }
+                }
+
+                if (isLast)
+                {
+                    foreach (var link in _buildingLinks)
+                    {
+                        if (link.source == null) continue;
+                        link.source.m_Start_Building = link.start.Resolve();
+                        link.source.m_End_Building = link.end.Resolve();
+                        if (link.source is Building_ElecBase elec) elec.m_BatteryBuilding = link.battery.Resolve();
+                    }
+                    _buildingLinks.Clear();
                 }
 
                 if (isFullBatch && isLast && _activeClientBuildingBatchSeq == seq)
@@ -3048,7 +3190,7 @@ namespace RatopiaCoop.Sync
         {
             if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected || SaveTransferManager.IsWorldLoading) return;
 
-            Building? master = masterId > 0 ? GameMgr.Instance?._BuildingMgr?.List_Building?.Find(b => b != null && b.m_ID == masterId) : null;
+            Building? master = masterId != 0 && masterId != -1 ? GameMgr.Instance?._BuildingMgr?.List_Building?.Find(b => b != null && b.m_ID == masterId) : null;
             NetDataWriter writer = new NetDataWriter();
             writer.Put(PlantOpPlace);
             writer.Put(tileType);
@@ -3191,22 +3333,15 @@ namespace RatopiaCoop.Sync
                 {
                     if (!CoopNetManager.Instance.IsHost || reader.AvailableBytes < 14) break;
                     var bp = FindPlantBlueprintAt(reader.GetFloat(), reader.GetFloat());
-                    if (bp == null) break;
                     TileType tileType = (TileType)reader.GetShort();
                     int count = reader.GetInt();
-                    bool added = bp.AddMatValue(tileType, count);
-                    var clientWorker = QueenSyncManager.Instance?.Player2Worker;
-                    if (added && clientWorker != null)
+                    try
                     {
-                        for (int i = 0; i < count; i++)
-                        {
-                            clientWorker.Remove_GatheringObj(tileType);
-                        }
-                    }
-                    else if (!added)
-                    {
+                        if (bp == null || bp.m_BuildState == BP_State.Finish) break;
+                        DepositMaterial(bp.m_MatBox, tileType, count, bp.AddMatValue);
                         SendPlantBlueprintProgress(bp);
                     }
+                    finally { ItemSyncManager.ConfirmHands(); }
                     break;
                 }
                 case PlantOpWork:
@@ -3357,7 +3492,7 @@ namespace RatopiaCoop.Sync
                     cleared = true;
                 }
             }
-            if (cleared || bp.m_MasterID <= 0) return;
+            if (cleared || bp.m_MasterID == 0 || bp.m_MasterID == -1) return;
 
             var master = list.Find(b => b != null && b.m_ID == bp.m_MasterID);
             if (master == null) return;

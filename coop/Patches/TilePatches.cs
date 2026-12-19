@@ -105,4 +105,15 @@ namespace RatopiaCoop.Patches
             WorldSyncManager.Instance?.SendTileHpUpdate(__instance.m_X, __instance.m_Y, __instance.IsWater, __instance.m_HP, __instance.m_MaxHP);
         }
     }
+
+    [HarmonyPatch(typeof(C_Tile), nameof(C_Tile.WaterUpdate))]
+    internal static class WaterSimulationPatch
+    {
+        [HarmonyPrefix]
+        private static bool Prefix()
+        {
+            var net = CoopNetManager.Instance;
+            return net == null || !net.IsConnected || !net.IsClient || SaveTransferManager.IsWorldLoading;
+        }
+    }
 }

@@ -163,6 +163,19 @@ namespace RatopiaCoop.Patches
             SaveTransferManager.EnforcePendingClientWorldData("LoadingSceneMgr.SetConfirmScene");
         }
 
+        [HarmonyPatch(typeof(LoadingSceneMgr), "SetConfirmScene")]
+        [HarmonyPostfix]
+        public static void ConfirmNetworkLoad(LoadingSceneMgr __instance)
+        {
+            if (CoopNetManager.Instance?.IsConnected != true || !SaveTransferManager.HasPendingClientLoad) return;
+            try
+            {
+                // A visible co-op menu consumes the same key used by the loading screen.
+                AccessTools.Method(typeof(LoadingSceneMgr), "OnStartEvent")?.Invoke(__instance, null);
+            }
+            catch (System.Exception ex) { Plugin.Log.LogWarning($"[WorldLoadGuard] Confirm manually: {ex}"); }
+        }
+
         [HarmonyPatch(typeof(LoadingSceneMgr), "OnStartEvent")]
         [HarmonyPrefix]
         public static void LoadingSceneMgr_OnStartEvent_Prefix()

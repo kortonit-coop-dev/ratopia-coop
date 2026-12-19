@@ -32,7 +32,8 @@ namespace RatopiaCoop.Sync
         private readonly List<TileObject> _cachedFloorItems = new List<TileObject>();
         private ushort _groundBatchSeq;
         private ushort _activeClientBatchSeq;
-        private readonly HashSet<int> _clientBatchIds = new HashSet<int>();
+        private readonly HashSet<TileObject> _clientBatchItems = new();
+        private bool _readingGroundBatch;
         private readonly HashSet<int> _sentDestroyIds = new HashSet<int>();
         private readonly Queue<int> _sentDestroyQueue = new Queue<int>();
 
@@ -226,7 +227,7 @@ namespace RatopiaCoop.Sync
             try
             {
                 IsApplyingRemoteItem = true;
-                TileObject? target = FindGroundItem(id, posX, posY, type);
+                TileObject? target = FindGroundItem(id, type);
                 if (target != null)
                 {
                     target.m_ID = id;
@@ -281,7 +282,7 @@ namespace RatopiaCoop.Sync
             try
             {
                 IsApplyingRemoteItem = true;
-                TileObject? existing = FindGroundItem(id, posX, posY, type);
+                TileObject? existing = FindGroundItem(id, type);
                 if (existing != null)
                 {
                     existing.m_ID = id;
@@ -322,7 +323,7 @@ namespace RatopiaCoop.Sync
             try
             {
                 IsApplyingRemoteItem = true;
-                TileObject? target = FindGroundItem(id, posX, posY, type);
+                TileObject? target = FindGroundItem(id, type);
                 if (target != null)
                 {
                     target.ObjectDelete();
@@ -368,12 +369,12 @@ namespace RatopiaCoop.Sync
 
             try
             {
-                TileObject? target = FindGroundItem(id, posX, posY, type);
+                TileObject? target = FindGroundItem(id, type);
                 var clientWorker = QueenSyncManager.Instance?.Player2Worker;
 
                 if (target != null)
                 {
-                    if (pickAll && target.m_Info != null && GameMgr.Instance?._SysMgr?.m_PileMatNumUI != null &&
+                    if (clientWorker != null && pickAll && target.m_Info != null && GameMgr.Instance?._SysMgr?.m_PileMatNumUI != null &&
                         target.m_Info.m_Type == GameMgr.Instance._SysMgr.m_PileMatNumUI.m_Type)
                     {
                         GameMgr.Instance._SysMgr.m_PileMatNumUI.UseNum(target.m_Info.List_Reservation.Count);
@@ -393,10 +394,6 @@ namespace RatopiaCoop.Sync
                     {
                         // Hands are full (or worker missing): keep floor item intact and resync client hands + floor item
                         SendTileObjectSpawn(target);
-                        if (clientWorker != null)
-                        {
-                            SendClientHandSync(clientWorker);
-                        }
                         return;
                     }
 
@@ -410,19 +407,12 @@ namespace RatopiaCoop.Sync
                         SendTileObjectDestroy(target);
                     }
                 }
-                else
-                {
-                    // Floor item no longer exists on Host: reject phantom pickup and reconcile client hands
-                    if (clientWorker != null)
-                    {
-                        SendClientHandSync(clientWorker);
-                    }
-                }
             }
             catch (Exception ex)
             {
                 Plugin.Log.LogWarning($"[ItemSyncManager] HandleRequestPickupTileObject error: {ex.Message}");
             }
+            finally { ConfirmHands(); }
         }
 
         public void SendRequestDrop(TileType type, int count, Vector2 pos)
@@ -438,6 +428,24 @@ namespace RatopiaCoop.Sync
             CoopNetManager.Instance.SendPacket(PacketType.RequestDropTileObject, writer, DeliveryMethod.ReliableOrdered);
         }
 
+        internal static void DropCargo(T_Queen worker, TileType? only = null, int limit = int.MaxValue)
+        {
+            var pool = GameMgr.Instance?._PoolMgr?.Pool_TileObject;
+            if (pool == null || worker.List_Gathering == null) return;
+            foreach (var entry in worker.List_Gathering.ToArray())
+            {
+                if (entry == null || (only.HasValue && entry.m_Type != only.Value)) continue;
+                int quantity = Math.Min(limit, entry.List_Reservation?.Count ?? 0);
+                if (quantity <= 0) continue;
+                var drop = pool.GetNextObj().GetComponent<TileObject>();
+                drop.DropObject(entry, quantity, worker);
+                // DropObject removes the first reservation itself.
+                for (int i = 1; i < quantity; ++i) worker.Remove_GatheringObj(entry.m_Type);
+                limit -= quantity;
+                if (limit == 0) break;
+            }
+        }
+
         private void HandleRequestDropTileObject(NetDataReader reader)
         {
             if (!CoopNetManager.Instance.IsHost) return;
@@ -451,19 +459,14 @@ namespace RatopiaCoop.Sync
             try
             {
                 var clientWorker = QueenSyncManager.Instance?.Player2Worker;
-                if (clientWorker != null && clientWorker.List_Gathering.Count > 0 && clientWorker.List_Gathering.Exists(x => x != null && x.m_Type == type))
-                {
-                    clientWorker.Drop_GatheringList(); // ObjectInit postfix broadcasts TileObjectSpawn
-                }
-                else if (clientWorker != null)
-                {
-                    SendClientHandSync(clientWorker);
-                }
+                if (clientWorker != null && count > 0)
+                    DropCargo(clientWorker, type, count);
             }
             catch (Exception ex)
             {
                 Plugin.Log.LogWarning($"[ItemSyncManager] HandleRequestDropTileObject error: {ex.Message}");
             }
+            finally { ConfirmHands(); }
         }
 
         private void BroadcastGroundItemsBatch()
@@ -532,10 +535,17 @@ namespace RatopiaCoop.Sync
             bool isLast = reader.GetBool();
             short count = reader.GetShort();
 
-            if (isFirst || batchSeq != _activeClientBatchSeq)
+            if (count < 0 || reader.AvailableBytes != count * 16 ||
+                (!isFirst && (!_readingGroundBatch || batchSeq != _activeClientBatchSeq)))
+            {
+                _readingGroundBatch = false;
+                return;
+            }
+            if (isFirst)
             {
                 _activeClientBatchSeq = batchSeq;
-                _clientBatchIds.Clear();
+                _readingGroundBatch = true;
+                _clientBatchItems.Clear();
             }
 
             try
@@ -550,12 +560,12 @@ namespace RatopiaCoop.Sync
                     float posY = reader.GetFloat();
                     short qty = reader.GetShort();
 
-                    _clientBatchIds.Add(id);
+                    if (qty <= 0) continue;
 
-                    TileObject? local = FindGroundItem(id, posX, posY, type);
+                    TileObject? local = FindGroundItem(id, type);
                     if (local != null)
                     {
-                        local.m_ID = id;
+                        _clientBatchItems.Add(local);
                         EnsureActiveGroundItemVisuals(local, posX, posY);
                         if (qty > 0) SetTileObjectCount(local, qty);
                     }
@@ -564,17 +574,19 @@ namespace RatopiaCoop.Sync
                         TileObject to = GameMgr.Instance._PoolMgr.Pool_TileObject.GetNextObj().GetComponent<TileObject>();
                         to.ObjectInit(type, TObjState.Basic, new Vector3(posX, posY, 0f), qty, _fadeskip: true);
                         to.m_ID = id;
+                        _clientBatchItems.Add(to);
                         ApplyExactSyncedTransform(to, posX, posY);
                     }
                 }
 
                 if (isLast && GameMgr.Instance?._PoolMgr?.List_TileObject != null)
                 {
+                    _readingGroundBatch = false;
                     var localList = GameMgr.Instance._PoolMgr.List_TileObject;
                     for (int i = localList.Count - 1; i >= 0; i--)
                     {
                         var to = localList[i];
-                        if (to != null && to.gameObject != null && !_clientBatchIds.Contains(to.m_ID))
+                        if (to != null && to.gameObject != null && !_clientBatchItems.Contains(to))
                         {
                             if (to.m_Info != null && (to.m_Info.m_Type == TileType.A_Citizen || to.m_Info.m_Type == TileType.GBot))
                                 continue;
@@ -585,6 +597,7 @@ namespace RatopiaCoop.Sync
             }
             catch (Exception ex)
             {
+                _readingGroundBatch = false;
                 Plugin.Log.LogWarning($"[ItemSyncManager] HandleTileObjectBatchSync error: {ex.Message}");
             }
             finally
@@ -624,7 +637,7 @@ namespace RatopiaCoop.Sync
             if (to.m_Cir2d != null && !to.m_Cir2d.enabled) to.m_Cir2d.enabled = true;
         }
 
-        private TileObject? FindGroundItem(int id, float x, float y, TileType type)
+        private TileObject? FindGroundItem(int id, TileType type)
         {
             if (GameMgr.Instance?._PoolMgr?.List_TileObject == null) return null;
             var list = GameMgr.Instance._PoolMgr.List_TileObject;
@@ -639,29 +652,8 @@ namespace RatopiaCoop.Sync
                 }
             }
 
-            // 2. Closest Proximity and TileType fallback match
-            TileObject? best = null;
-            float bestDistSq = float.MaxValue;
-            for (int i = 0; i < list.Count; i++)
-            {
-                var to = list[i];
-                if (to != null && to.m_Info != null && to.m_Info.m_Type == type && to.Tf != null)
-                {
-                    float dx = to.Tf.position.x - x;
-                    float dy = to.Tf.position.y - y;
-                    if (Mathf.Abs(dx) <= 1.25f && Mathf.Abs(dy) <= 1.25f)
-                    {
-                        float dSq = dx * dx + dy * dy;
-                        if (dSq < bestDistSq)
-                        {
-                            bestDistSq = dSq;
-                            best = to;
-                        }
-                    }
-                }
-            }
-
-            return best;
+            // Neighbouring stacks can have the same type and position.
+            return null;
         }
 
         // =========================================================================
@@ -836,6 +828,24 @@ namespace RatopiaCoop.Sync
             CoopNetManager.Instance.SendPacket(PacketType.RequestStorageDeposit, writer, DeliveryMethod.ReliableOrdered);
         }
 
+        internal static void ConfirmHands()
+        {
+            var worker = QueenSyncManager.Instance?.Player2Worker;
+            if (worker != null) Instance?.SendClientHandSync(worker);
+        }
+
+        internal static void DepositFromHands(TileType type, int requested, System.Func<int, bool> accept)
+        {
+            var worker = QueenSyncManager.Instance?.Player2Worker;
+            if (worker?.List_Gathering == null || requested <= 0) return;
+            int held = 0;
+            foreach (var item in worker.List_Gathering)
+                if (item != null && item.m_Type == type) held += item.List_Reservation?.Count ?? 0;
+            int amount = Math.Min(held, requested);
+            if (amount <= 0 || !accept(amount)) return;
+            for (int i = 0; i < amount; i++) worker.Remove_GatheringObj(type);
+        }
+
         private void HandleRequestStorageDeposit(NetDataReader reader)
         {
             if (!CoopNetManager.Instance.IsHost) return;
@@ -854,15 +864,7 @@ namespace RatopiaCoop.Sync
                 Building? building = FindStorageBuilding(buildingId, posX, posY, hasPos, buildingNameRaw);
                 if (building != null)
                 {
-                    var clientWorker = QueenSyncManager.Instance?.Player2Worker;
-                    building.AddValue(type, TObjState.Basic, count);
-                    if (clientWorker != null)
-                    {
-                        for (int i = 0; i < count; i++)
-                        {
-                            clientWorker.Remove_GatheringObj(type);
-                        }
-                    }
+                    DepositFromHands(type, count, n => building.AddValue(type, TObjState.Basic, n, true));
                     SendBuildingInventory(building);
                 }
             }
@@ -870,6 +872,7 @@ namespace RatopiaCoop.Sync
             {
                 Plugin.Log.LogWarning($"[ItemSyncManager] HandleRequestStorageDeposit error: {ex.Message}");
             }
+            finally { ConfirmHands(); }
         }
 
         public void SendRequestStorageEject(Building building, TileType type, int count)
@@ -912,9 +915,9 @@ namespace RatopiaCoop.Sync
                         if (GameMgr.Instance?._PoolMgr?.Pool_TileObject != null && building.Tf != null)
                         {
                             TileObject to = GameMgr.Instance._PoolMgr.Pool_TileObject.GetNextObj().GetComponent<TileObject>();
-                            to.ObjectInit(type, TObjState.NeedSave, new Vector2(UnityEngine.Random.Range(-0.5f, 0.5f) + building.Tf.position.x, building.Pos_Tile.y), actual);
+                            if (building.AddValue(type, TObjState.Purchase, -actual))
+                                to.ObjectInit(type, TObjState.NeedSave, building.Pos_Tile, actual);
                         }
-                        building.AddValue(type, TObjState.Purchase, -actual);
                     }
                     SendBuildingInventory(building);
                 }
@@ -964,10 +967,9 @@ namespace RatopiaCoop.Sync
                     int freeSlots = clientWorker != null ? Mathf.Max(0, clientWorker.Get_HandCapacity() - clientWorker.List_Gathering.Count) : 0;
                     int actual = Mathf.Min(count, Mathf.Min(available, freeSlots));
 
-                    if (actual > 0 && clientWorker != null)
+                    if (actual > 0 && clientWorker != null && building.AddValue(type, TObjState.Purchase, -actual))
                     {
                         bool wasEmpty = clientWorker.List_Gathering.Count == 0;
-                        building.AddValue(type, TObjState.Purchase, -actual);
                         for (int i = 0; i < actual; i++)
                         {
                             clientWorker.List_Gathering.Add(new TileSt_Info(type, TObjState.Basic, 1));
@@ -981,16 +983,13 @@ namespace RatopiaCoop.Sync
                     }
 
                     SendBuildingInventory(building);
-                    if (actual < count && clientWorker != null)
-                    {
-                        SendClientHandSync(clientWorker);
-                    }
                 }
             }
             catch (Exception ex)
             {
                 Plugin.Log.LogWarning($"[ItemSyncManager] HandleRequestStorageWithdraw error: {ex.Message}");
             }
+            finally { ConfirmHands(); }
         }
 
         public void SendClientHandSync(T_Queen clientWorker)
@@ -1030,6 +1029,7 @@ namespace RatopiaCoop.Sync
 
             int gatherUnitIndex = reader.GetInt();
             byte count = reader.GetByte();
+            if (reader.AvailableBytes != count * 5) return;
 
             try
             {

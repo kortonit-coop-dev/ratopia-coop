@@ -68,6 +68,11 @@ namespace RatopiaCoop.Network
         CitizenSync = 0x51,
         EconomySync = 0x52,
         ResearchUnlock = 0x53,
+        ResearchRequest = 0x63,
+        WaterCells = 0x64,
+        MapObjects = 0x65,
+        MilitaryOrder = 0x66,
+        RandomEvents = 0x67,
         GamePause = 0x54,
         PauseAck = 0x56,             // BUG FIX #8: Pause acknowledgment from client
         InvasionAlert = 0x57,        // Synchronized invasion banner/audio

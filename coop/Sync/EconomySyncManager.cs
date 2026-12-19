@@ -173,15 +173,19 @@ namespace RatopiaCoop.Sync
                     Plugin.Log.LogError($"[EconomySyncManager] Error handling EconomySync: {ex}");
                 }
             }
-            else if (type == PacketType.ResearchUnlock)
+            else if (type == PacketType.ResearchRequest && CoopNetManager.Instance.IsHost && !SaveTransferManager.IsWorldLoading)
             {
-                if (reader.AvailableBytes >= 4)
+                try { ResearchPatches.ProcessRequest(reader); }
+                finally
                 {
-                    int techIndex = reader.GetInt();
-                    int category = reader.AvailableBytes >= 4 ? reader.GetInt() : -1;
-                    int techName1 = reader.AvailableBytes >= 4 ? reader.GetInt() : -1;
-                    ResearchPatches.ApplyRemoteResearch(techIndex, category, techName1);
+                    ForceSyncResearchQueues();
+                    SendEconomySync();
                 }
+            }
+            else if (type == PacketType.ResearchUnlock && CoopNetManager.Instance.IsClient && reader.AvailableBytes == 13)
+            {
+                ResearchPatches.ApplyRemoteResearch((ResearchUI.ResearchType)reader.GetByte(),
+                    reader.GetInt(), reader.GetInt(), reader.GetInt());
             }
             else if (type == PacketType.ResearchQueueSync && CoopNetManager.Instance.IsClient)
             {

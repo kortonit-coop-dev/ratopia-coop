@@ -16,7 +16,7 @@ namespace RatopiaCoop
     {
         public const string PLUGIN_GUID = "com.ratopia.coop";
         public const string PLUGIN_NAME = "Ratopia LAN Co-op Mod";
-        public const string PLUGIN_VERSION = "1.2.1";
+        public const string PLUGIN_VERSION = "1.3.0";
         public const string UNITBRAIN_GUID = "com.ratopiacoop.unitbrain";
 
         public static Plugin Instance { get; private set; } = null!;
@@ -43,7 +43,7 @@ namespace RatopiaCoop
             Instance = this;
 
             // 1. Force Open Windows Terminal Debug Console
-            InitConsole();
+            if (!Application.isBatchMode) InitConsole();
 
             Print($"{PLUGIN_NAME} v{PLUGIN_VERSION} initializing...");
 
@@ -98,6 +98,12 @@ namespace RatopiaCoop
             if (!Chainloader.PluginInfos.TryGetValue(UNITBRAIN_GUID, out var pluginInfo))
             {
                 status = $"BepInEx Chainloader has no loaded plugin with GUID '{UNITBRAIN_GUID}'.";
+                return false;
+            }
+
+            if (pluginInfo.Metadata.Version != new Version(PLUGIN_VERSION))
+            {
+                status = $"UnitBrain {pluginInfo.Metadata.Version} loaded, expected {PLUGIN_VERSION}.";
                 return false;
             }
 
@@ -245,7 +251,7 @@ namespace RatopiaCoop
             {
                 Console.ForegroundColor = ConsoleColor.Cyan;
                 Console.WriteLine("================================================================================");
-                Console.WriteLine("  RATOPIA LAN CO-OP MOD v1.0.0 - DEDICATED DEBUG CONSOLE");
+                Console.WriteLine($"  RATOPIA LAN CO-OP MOD v{PLUGIN_VERSION} - DEDICATED DEBUG CONSOLE");
                 Console.WriteLine("  Hotkeys: [F10]  [F11]  [F9]  [` Tilde / Ё]  [Insert]  [F2]");
                 Console.WriteLine("  Persistent Header: Click '[Open / Close Co-op Menu]' on screen anytime");
                 Console.WriteLine("================================================================================");

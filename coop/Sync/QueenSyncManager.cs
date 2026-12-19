@@ -73,6 +73,8 @@ namespace RatopiaCoop.Sync
         public static bool IsSpawningPlayer2 { get; private set; }
         public bool IsApplyingPlayer2Progress { get; private set; }
         private Player2ProgressData? _hostCachedPlayer2Progress;
+        private Player2ProgressData? _pendingProgress;
+        private bool? _priorAutoSave;
         private bool _clientProgressReady;
         private bool _localProgressDirty;
         private bool _localProgressUrgent;
@@ -502,6 +504,8 @@ namespace RatopiaCoop.Sync
             worker.m_ID = 778;
             worker.m_UnitName = "Worker Rat";
             SanitizeQueenSerializableFields(worker, hostQueen);
+            worker.List_Gathering = new List<TileSt_Info>();
+            worker.m_GatherUnitIndex = 0;
             worker.transform.position = FindSafeStandPosition(hostQueen.transform.position);
             worker.Tf = worker.transform;
             worker.Obj = worker.gameObject;
@@ -684,7 +688,7 @@ namespace RatopiaCoop.Sync
             // Equipped weapon name
             writer.Put(LocalCharacter.m_WeaponName.ToString());
 
-            CoopNetManager.Instance.SendPacket(PacketType.PlayerPosition, writer, DeliveryMethod.ReliableOrdered);
+            CoopNetManager.Instance.SendPacket(PacketType.PlayerPosition, writer, DeliveryMethod.Sequenced);
         }
 
         public void SendPlayerHealthUpdate(int characterId, float curHp, float maxHp)
@@ -1042,9 +1046,26 @@ namespace RatopiaCoop.Sync
             }
         }
 
+        private static bool IsReviveHeld()
+        {
+            try { if (CasselGames.Input.InputMgr.GetKey(HotKeyName.Interaction)) return true; }
+            catch (Exception) { /* Input map is being replaced. */ }
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            if (keyboard != null || mouse != null)
+                return keyboard?.eKey.isPressed == true || mouse?.rightButton.isPressed == true;
+            try { return UnityEngine.Input.GetKey(KeyCode.E) || UnityEngine.Input.GetKey(KeyCode.Mouse1); }
+            catch (InvalidOperationException) { return false; }
+        }
+
         private void UpdateReviveLogic()
         {
-            if (LocalCharacter == null || RemoteCharacter == null) return;
+            if (LocalCharacter == null || RemoteCharacter == null || !IsRemoteDowned || IsLocalDowned ||
+                ChatManager.Instance?.IsChatOpen == true || UI.CoopGUI.Instance?.IsMenuVisible == true || SaveTransferManager.IsWorldLoading)
+            {
+                _reviveProgress = 0f;
+                return;
+            }
 
             // If remote player is downed and local player is near, allow revive channel
             if (IsRemoteDowned && !IsLocalDowned)
@@ -1052,7 +1073,7 @@ namespace RatopiaCoop.Sync
                 float dist = Vector3.Distance(LocalCharacter.transform.position, RemoteCharacter.transform.position);
                 if (dist <= 2.5f)
                 {
-                    if (UnityEngine.Input.GetKey(KeyCode.E) || UnityEngine.Input.GetKey(KeyCode.Mouse1))
+                    if (IsReviveHeld())
                     {
                         _reviveProgress += Time.deltaTime;
                         if (_reviveProgress >= REVIVE_DURATION)
@@ -1242,10 +1263,10 @@ namespace RatopiaCoop.Sync
 
         private void HandleConnected()
         {
-            SetupQueens();
             SendLocalProfile();
             if (CoopNetManager.Instance != null && CoopNetManager.Instance.IsClient)
             {
+                _priorAutoSave ??= SaveLoadConfigure.USE_AUTOSAVE;
                 SaveLoadConfigure.USE_AUTOSAVE = false;
                 Plugin.Log.LogInfo("[QueenSyncManager] Client connected: Auto-save disabled to protect local saves.");
             }
@@ -1257,7 +1278,13 @@ namespace RatopiaCoop.Sync
 
             if (CoopNetManager.Instance != null && CoopNetManager.Instance.IsHost)
             {
-                SaveHostPlayer2ProgressImmediate();
+                // Peer state is already disconnected. Flush the last confirmed snapshot directly.
+                if (_hostCachedPlayer2Progress != null) SavePlayer2ProgressToDisk(_hostCachedPlayer2Progress);
+                if (Player2Worker != null)
+                {
+                    try { ItemSyncManager.DropCargo(Player2Worker); }
+                    catch (Exception ex) { Plugin.Log.LogError($"[QueenSyncManager] Cargo recovery failed: {ex}"); }
+                }
             }
 
             // BUG FIX #1: Destroy Player2Worker GameObject cleanly to prevent duplication or dangling MEC coroutines
@@ -1274,6 +1301,11 @@ namespace RatopiaCoop.Sync
             }
 
             // Clear all references
+            if (HostQueen != null)
+            {
+                HostQueen.m_CamChasing = true;
+                if (HostQueen.m_CheckBox != null) HostQueen.m_CheckBox.gameObject.SetActive(true);
+            }
             LocalCharacter = null;
             RemoteCharacter = null;
             RemoteController = null;
@@ -1296,7 +1328,13 @@ namespace RatopiaCoop.Sync
             _lastLocalPosition = Vector3.zero;
             _lastRemotePosition = Vector3.zero;
             _pendingSceneLoad = false;
-            SaveLoadConfigure.USE_AUTOSAVE = true;
+            StopAllCoroutines();
+            HostQueen = null;
+            if (_priorAutoSave.HasValue) SaveLoadConfigure.USE_AUTOSAVE = _priorAutoSave.Value;
+            _priorAutoSave = null;
+            _pendingProgress = null;
+            _reviveProgress = 0f;
+            _lastHostDiskSaveTime = 0f;
         }
 
         private void OnGUI()
@@ -1389,6 +1427,13 @@ namespace RatopiaCoop.Sync
         {
             if (scene.name != SceneConfigure.SCENE_GAME) return;
             if (CoopNetManager.Instance == null || !CoopNetManager.Instance.IsConnected) return;
+            if (CoopNetManager.Instance.IsClient && SaveTransferManager.Instance?.IsTransferring == true)
+            {
+                // WaitForSceneLoadedAndNotify owns this transition, including setup.
+                _pendingSceneLoad = false;
+                _clientProgressReady = false;
+                return;
+            }
 
             // Save current positions before scene unload
             if (LocalCharacter != null)
@@ -1428,6 +1473,7 @@ namespace RatopiaCoop.Sync
             }
 
             // Re-setup queens after scene load
+            if (!_pendingSceneLoad || CoopNetManager.Instance?.IsConnected != true) yield break;
             SetupQueens();
 
             // Restore saved positions
@@ -1813,7 +1859,14 @@ namespace RatopiaCoop.Sync
             }
             else if (CoopNetManager.Instance.IsClient)
             {
-                if (!_clientProgressReady)
+                if (_pendingProgress != null && LocalCharacter != null && LocalCharacter == Player2Worker)
+                {
+                    ApplyProgressToQueen(LocalCharacter, _pendingProgress, isLocalHUD: true);
+                    _clientGrantedProsperityLevel = Mathf.Max(1, _pendingProgress.GrantedProsperityLevel);
+                    _pendingProgress = null;
+                    _clientProgressReady = true;
+                }
+                else if (!_clientProgressReady)
                 {
                     _localProgressDirty = false;
                     _localProgressUrgent = false;
@@ -1956,10 +2009,12 @@ namespace RatopiaCoop.Sync
                 if (isRequest || reader.AvailableBytes < 32) return;
                 Player2ProgressData authoritative = Player2ProgressData.Deserialize(reader);
 
-                if (LocalCharacter != null)
-                {
+                    if (LocalCharacter == null || LocalCharacter != Player2Worker)
+                    {
+                        _pendingProgress = authoritative;
+                        return;
+                    }
                     ApplyProgressToQueen(LocalCharacter, authoritative, isLocalHUD: true);
-                }
                 _clientGrantedProsperityLevel = Mathf.Max(1, authoritative.GrantedProsperityLevel);
                 _clientProgressReady = true;
                 _localProgressDirty = false;

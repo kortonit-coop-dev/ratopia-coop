@@ -80,7 +80,7 @@ namespace RatopiaCoop.Patches
                 try
                 {
                     _isSyncingDemolition = true;
-                    WorldSyncManager.Instance?.SendBuildingDemolished(__instance.Pos_Tile.x, __instance.Pos_Tile.y);
+                    WorldSyncManager.Instance?.SendBuildingDemolished(__instance);
                 }
                 finally
                 {
@@ -141,7 +141,7 @@ namespace RatopiaCoop.Patches
                 try
                 {
                     _isSyncingDemolition = true;
-                    WorldSyncManager.Instance?.SendBuildingDemolished(__instance.Pos_Tile.x, __instance.Pos_Tile.y);
+                    WorldSyncManager.Instance?.SendBuildingDemolished(__instance);
                 }
                 finally
                 {
