@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
   <title>Ратопия Кооп (Ratopia Co-op Mod) — Скачать мультиплеер мод на 2 игроков</title>
-  <meta name="description" content="Ратопия кооп (Ratopia Co-op Mod) — скачать кооперативный мультиплеер мод для игры Ратопия (Ratopia) на 2 игроков. Совместная игра по локальной сети LAN, Radmin VPN и Hamachi с BepInEx 5.">
+  <meta name="description" content="Ратопия кооп (Ratopia Co-op Mod) 1.3.0 Final — скачать кооперативный мультиплеер мод для игры Ратопия (Ratopia) на 2 игроков. Совместная игра по локальной сети LAN, Radmin VPN и Hamachi с BepInEx 5.">
   <link rel="canonical" href="https://kortonit-coop-dev.github.io/ratopia-coop/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ru_RU">
   <meta property="og:locale:alternate" content="en_US">
   <meta property="og:locale:alternate" content="zh_CN">
   <meta property="og:title" content="Ратопия Кооп — Ratopia Co-op Mod (Мультиплеер на 2 игроков)">
-  <meta property="og:description" content="Кооперативный мод для игры Ратопия (Ratopia): две Королевы, синхронизация жителей, стройки, предметов, экономики и исследований по сети.">
+  <meta property="og:description" content="Финальная версия Ratopia Co-op 1.3.0. Две Королевы и общий город. Скачайте оба плагина для игры вдвоём по сети.">
   <meta property="og:url" content="https://kortonit-coop-dev.github.io/ratopia-coop/">
   <script type="application/ld+json">
   {
@@ -22,10 +22,10 @@
     "alternateName": ["Ratopia LAN Co-op Mod", "Ратопия мультиплеер мод", "RatopiaUnitBrain"],
     "applicationCategory": "GameApplication",
     "operatingSystem": "Windows",
-    "softwareVersion": "1.1.2",
+    "softwareVersion": "1.3.0",
     "license": "https://opensource.org/licenses/MIT",
     "url": "https://kortonit-coop-dev.github.io/ratopia-coop/",
-    "downloadUrl": "https://github.com/kortonit-coop-dev/ratopia-coop/releases/tag/v1.1.2",
+    "downloadUrl": "https://github.com/kortonit-coop-dev/ratopia-coop/releases/tag/v1.3.0",
     "codeRepository": "https://github.com/kortonit-coop-dev/ratopia-coop",
     "author": {
       "@type": "Person",
@@ -496,11 +496,17 @@
 
     .card-actions {
       display: flex;
+      flex-direction: column;
+      align-self: end;
+      gap: 0.5rem;
       padding-block-start: 0.35rem;
     }
 
     .card-actions .btn {
       inline-size: 100%;
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+      text-align: center;
     }
 
     /* Feature Grid */
@@ -763,19 +769,19 @@
       <div class="hero-panel">
         <div>
           <div class="pill-row">
-            <span class="pill pill-accent" data-i18n="pill_ver">Релиз v1.1.2 (Pre-release v1.2.1)</span>
+            <span class="pill pill-accent" data-i18n="pill_ver">Финальная версия 1.3.0</span>
             <span class="pill" data-i18n="pill_players">2 игрока · LAN / VPN</span>
             <span class="pill">BepInEx 5.4.23.2</span>
             <span class="pill">MIT License</span>
           </div>
           <h1 id="hero-title" data-i18n="hero_title">Ратопия Кооп (Ratopia Co-op Mod) — мультиплеер на 2 игроков</h1>
           <p class="lead" data-i18n="hero_lead">
-            Кооперативный мод для игры Ратопия (Ratopia), позволяющий играть вдвоём в реальном времени по локальной сети (LAN) или через интернет (Radmin VPN, Hamachi, Tailscale, прямой IP на UDP порту 7777).
+            Управляйте двумя Королевами и стройте общий город в Ratopia по локальной сети, через VPN или по прямому IP. В версии 1.3.0 завершена плановая работа над синхронизацией всех аспектов совместной игры. Дальше выйдут только исправления по баг-репортам.
           </p>
           <div class="actions">
-            <a class="btn btn-primary" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/download/v1.1.2/RatopiaCoop-Installer-v1.1.2.exe" data-i18n="hero_cta_exe">Скачать установщик (.exe)</a>
-            <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/download/v1.1.2/RatopiaCoop-Full-BepInEx-v1.1.2.zip" data-i18n="hero_cta_zip">Полный архив (.zip)</a>
-            <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/tag/v1.2.1" data-i18n="hero_cta_rel">Pre-release v1.2.1 / Все релизы</a>
+            <a class="btn btn-primary" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/download/v1.3.0/RatopiaCoop-Installer-v1.3.0.exe" data-i18n="hero_cta_exe">Скачать установщик (.exe)</a>
+            <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/download/v1.3.0/RatopiaCoop-Full-BepInEx-v1.3.0.zip" data-i18n="hero_cta_zip">Полный архив (.zip)</a>
+            <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/tag/v1.3.0" data-i18n="hero_cta_rel">Что нового в 1.3.0</a>
           </div>
         </div>
 
@@ -812,9 +818,9 @@
     </section>
 
     <section id="download" aria-labelledby="download-title">
-      <h2 id="download-title" data-i18n="dl_title">Скачать Ratopia Co-op Mod v1.1.2</h2>
+      <h2 id="download-title" data-i18n="dl_title">Скачать Ratopia Co-op Mod v1.3.0</h2>
       <p class="section-intro" data-i18n="dl_intro">
-        Выберите удобный вариант: автоматический установщик для Windows или один из 3 архивов. Все файлы собраны в Release-конфигурации и не содержат оригинальных файлов игры.
+        Обоим игрокам нужны RatopiaCoop и RatopiaUnitBrain версии 1.3.0. Для обновления выберите Plugins-Only. Для первой установки подойдут установщик или полный архив. Перед установкой закройте игру.
       </p>
 
       <div class="download-grid">
@@ -828,61 +834,62 @@
             Самый простой способ для Windows: сам найдёт папку с игрой и установит BepInEx 5.4.23.2 вместе с обоими плагинами (RatopiaUnitBrain и RatopiaCoop).
           </p>
           <div class="card-actions">
-            <a class="btn btn-primary" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/download/v1.1.2/RatopiaCoop-Installer-v1.1.2.exe" data-i18n="dl_1_b">Скачать Installer .exe</a>
+            <a class="btn btn-primary" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/download/v1.3.0/RatopiaCoop-Installer-v1.3.0.exe" data-i18n="dl_1_b">Скачать Installer .exe</a>
           </div>
         </article>
 
         <article class="download-card">
           <div class="card-meta">
             <span class="card-badge" data-i18n="dl_badge_full">Готовый пакет</span>
-            <span class="file-size">896 KB · .ZIP</span>
+            <span class="file-size">891.3 KB · .ZIP</span>
           </div>
           <h3 data-i18n="dl_2_t">2. Полный архив с BepInEx</h3>
           <p class="card-body" data-i18n="dl_2_d">
             Для чистой игры при ручной установке: загрузчик BepInEx 5.4.23.2 + UnityDoorstop 4.3.0, плагины RatopiaUnitBrain + RatopiaCoop и файлы лицензий.
           </p>
           <div class="card-actions">
-            <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/download/v1.1.2/RatopiaCoop-Full-BepInEx-v1.1.2.zip" data-i18n="dl_2_b">Скачать Full-BepInEx .zip</a>
+            <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/download/v1.3.0/RatopiaCoop-Full-BepInEx-v1.3.0.zip" data-i18n="dl_2_b">Скачать Full-BepInEx .zip</a>
           </div>
         </article>
 
         <article class="download-card">
           <div class="card-meta">
             <span class="card-badge" data-i18n="dl_badge_upd">Обновление</span>
-            <span class="file-size">256 KB · .ZIP</span>
+            <span class="file-size">249.7 KB · .ZIP</span>
           </div>
           <h3 data-i18n="dl_3_t">3. Только оба плагина</h3>
           <p class="card-body" data-i18n="dl_3_d">
             Подойдёт, если BepInEx 5.4.x (x64) уже установлен в папке игры. Внутри только RatopiaCoop, LiteNetLib и RatopiaUnitBrain.
           </p>
           <div class="card-actions">
-            <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/download/v1.1.2/RatopiaCoop-Plugins-Only-v1.1.2.zip" data-i18n="dl_3_b">Скачать Plugins-Only .zip</a>
+            <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/download/v1.3.0/RatopiaCoop-Plugins-Only-v1.3.0.zip" data-i18n="dl_3_b">Скачать Plugins-Only .zip</a>
           </div>
         </article>
 
         <article class="download-card">
           <div class="card-meta">
             <span class="card-badge">API / Dev</span>
-            <span class="file-size">38.9 KB · .ZIP</span>
+            <span class="file-size">2 × .ZIP</span>
           </div>
-          <h3 data-i18n="dl_4_t">4. Только RatopiaUnitBrain</h3>
+          <h3 data-i18n="dl_4_t">4. Отдельные компоненты</h3>
           <p class="card-body" data-i18n="dl_4_d">
-            Отдельная библиотека-модуль: единый реестр юнитов и животных, перехват маршрутов и задач на хосте и режим марионетки RemotePuppet.
+            Для разработчиков и ручной установки по частям. Для совместной игры нужны оба плагина. В архив RatopiaCoop входит LiteNetLib.
           </p>
           <div class="card-actions">
-            <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/download/v1.1.2/RatopiaUnitBrain-Only-v1.1.2.zip" data-i18n="dl_4_b">Скачать UnitBrain .zip</a>
+            <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/download/v1.3.0/RatopiaUnitBrain-Only-v1.3.0.zip" data-i18n="dl_4_b">Скачать UnitBrain .zip</a>
+            <a class="btn" href="https://github.com/kortonit-coop-dev/ratopia-coop/releases/download/v1.3.0/RatopiaCoop-Only-v1.3.0.zip" data-i18n="dl_4_c">Скачать RatopiaCoop .zip</a>
           </div>
         </article>
       </div>
 
       <div class="checksum-box">
         <details>
-          <summary data-i18n="sha_summary">Контрольные суммы SHA-256 файлов релиза v1.1.2</summary>
-          <pre role="region" aria-label="Контрольные суммы SHA-256" data-i18n-aria="sha_aria" tabindex="0"><code>RatopiaCoop-Installer-v1.1.2.exe     B3178CD42755CFFEA47CFE665222C9D6E956E57FAABBCDDF1EDC3977B454A174
-RatopiaCoop-Full-BepInEx-v1.1.2.zip  EFA29640B27ABF92C478DE8FCB03C9F72FE21837794803C588863F56859CE4E8
-RatopiaCoop-Plugins-Only-v1.1.2.zip  E40E39AE56D30F165564A0B354C3FDECD94B89F64B4E3925E4EDE15DDC0F6153
-RatopiaCoop-Only-v1.1.2.zip          20D76F3F804A5479FC83DDB670E5EBD17450C4BC7687757CDDEC253129872444
-RatopiaUnitBrain-Only-v1.1.2.zip     4E43E9500DE58215218A292D9B7EBEAD69F741AF534DA68219A21F28A82FDDAD</code></pre>
+          <summary data-i18n="sha_summary">Контрольные суммы SHA-256 файлов релиза v1.3.0</summary>
+          <pre role="region" aria-label="Контрольные суммы SHA-256" data-i18n-aria="sha_aria" tabindex="0"><code>RatopiaCoop-Installer-v1.3.0.exe     20AA933367366CE1C0531925340D176DEB477BC2AE52E257043DEE670A2F009C
+RatopiaCoop-Full-BepInEx-v1.3.0.zip  D319B40F3B1509A031B112B730B0DA357EB70F0001B43A0C5864004A00BD5C07
+RatopiaCoop-Plugins-Only-v1.3.0.zip  36A3310BD5F7CBD4C2FF7EFF52F73925950FF4AF3CFFF06B58232A689963FCF3
+RatopiaCoop-Only-v1.3.0.zip          5E31C5876A59935B09F7CBB2F776882133E31585352C54295CCD21D60751F54A
+RatopiaUnitBrain-Only-v1.3.0.zip     819C3B200978F166FEC52FC53241DA4C9800FCC9CE7D9C0775A5135A08E6562A</code></pre>
         </details>
       </div>
     </section>
@@ -926,7 +933,7 @@ RatopiaUnitBrain-Only-v1.1.2.zip     4E43E9500DE58215218A292D9B7EBEAD69F741AF534
         <div class="panel">
           <h3 data-i18n="inst_steps_t">Пошаговый запуск</h3>
           <ol>
-            <li data-i18n="inst_s1">Скачайте RatopiaCoop-Installer-v1.1.2.exe и укажите папку игры, либо распакуйте RatopiaCoop-Full-BepInEx-v1.1.2.zip прямо в корень Ratopia/ (рядом с Ratopia.exe).</li>
+            <li data-i18n="inst_s1">Скачайте RatopiaCoop-Installer-v1.3.0.exe и укажите папку игры, либо распакуйте RatopiaCoop-Full-BepInEx-v1.3.0.zip прямо в корень Ratopia/ (рядом с Ratopia.exe).</li>
             <li data-i18n="inst_s2">Запустите игру у обоих игроков — при запуске откроется консоль BepInEx и статус мода.</li>
             <li data-i18n="inst_s3">Хост: создайте новый мир или загрузите сохранение → нажмите F9 → выберите «Start Server (Host)».</li>
             <li data-i18n="inst_s4">Клиент: находясь в главном меню, нажмите F9 → «Find LAN Servers» или введите IP хоста (локальный или из Radmin VPN / Hamachi) → «Connect».</li>
@@ -990,6 +997,15 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
     <section id="changelog" aria-labelledby="changelog-title">
       <h2 id="changelog-title" data-i18n="cl_title">История изменений (Changelog)</h2>
       <details open>
+        <summary data-i18n="cl_130_t">v1.3.0 Final — общий мир, исследования и прогресс напарника</summary>
+        <ul>
+          <li data-i18n="cl_130_1">Хост передаёт объёмы воды, прочность объектов карты, потребности жителей и налоги по отдельным законам. Исправлена сверка рабочих мест и предметов на земле.</li>
+          <li data-i18n="cl_130_2">Напарник управляет очередью исследований без двойного списания очков, отдаёт приказы на перемещение и оборону и видит результаты событий. Выбор и награды остаются у хоста.</li>
+          <li data-i18n="cl_130_3">При отключении второго игрока хост сохраняет его последний подтверждённый прогресс и оставляет груз в мире. Исправлены повторная загрузка города и синхронизация времени на паузе.</li>
+          <li data-i18n="cl_130_4">Установите оба плагина версии 1.3.0 на обоих ПК. Более ранние версии несовместимы по сети.</li>
+        </ul>
+      </details>
+      <details>
         <summary data-i18n="cl_121_t">v1.2.1 (Pre-release) — Исправление 23 багов из Issue #6 (законы, HUD, наука, погода, храмы, тюрьмы, враги)</summary>
         <ul>
           <li data-i18n="cl_121_1">Законы, налоги, процветание и HUD: убран баг с пропаданием HUD после выхода из PolicyUI; клиенту добавлен просмотр законов и сбор налогов (RequestTaxCollect 0x2B), синхронизированы PolicySync (0x61), ProsRewardSync (0x62), разблокировки построек на новом уровне и баланс/налоги жителей.</li>
@@ -1100,7 +1116,7 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
       <div class="panel">
         <h2 id="bugs-title" data-i18n="bug_title">Нашли баг или рассинхрон? Напишите нам!</h2>
         <p class="section-intro" data-i18n="bug_desc">
-          Мод активно развивается — если вы столкнулись с ошибкой, вылетом или рассинхронизацией, пожалуйста, сообщите об этом (по возможности приложив логи Host и Client из BepInEx/LogOutput.log). Мы будем оперативно исправлять все найденные баги в новых обновлениях.
+          После финального релиза обновления будут выходить только по баг-репортам. Укажите версии игры и мода, шаги для повторения и что видел каждый игрок. По возможности приложите BepInEx/LogOutput.log с обоих ПК, удалив личные данные.
         </p>
         <div class="actions">
           <a class="btn btn-primary" href="https://github.com/kortonit-coop-dev/ratopia-coop/issues/new" data-i18n="bug_btn_gh">Сообщить о баге на GitHub</a>
@@ -1135,13 +1151,13 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           nav_install: "Установка",
           nav_changelog: "Changelog",
           nav_faq: "FAQ",
-          pill_ver: "Релиз v1.1.2 (Pre-release v1.2.1)",
+          pill_ver: "Финальная версия 1.3.0",
           pill_players: "2 игрока · LAN / VPN",
           hero_title: "Ратопия Кооп (Ratopia Co-op Mod) — мультиплеер на 2 игроков",
-          hero_lead: "Кооперативный мод для игры Ратопия (Ratopia), позволяющий играть вдвоём в реальном времени по локальной сети (LAN) или через интернет (Radmin VPN, Hamachi, Tailscale, прямой IP на UDP порту 7777).",
+          hero_lead: "Управляйте двумя Королевами и стройте общий город в Ratopia по локальной сети, через VPN или по прямому IP. В версии 1.3.0 завершена плановая работа над синхронизацией всех аспектов совместной игры. Дальше выйдут только исправления по баг-репортам.",
           hero_cta_exe: "Скачать установщик (.exe)",
           hero_cta_zip: "Полный архив (.zip)",
-          hero_cta_rel: "Pre-release v1.2.1 / Все релизы",
+          hero_cta_rel: "Что нового в 1.3.0",
           specs_title: "Параметры сети и игры",
           spec_players_k: "Королевы",
           spec_players_v: "Хост (777) + Клиент (778)",
@@ -1152,8 +1168,8 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           spec_save_v: "Сейв хоста по сети (16 КБ)",
           spec_engine_k: "Движок игры",
           spec_keys_k: "Горячие клавиши",
-          dl_title: "Скачать Ratopia Co-op Mod v1.1.2",
-          dl_intro: "Выберите удобный вариант: автоматический установщик для Windows или один из 3 архивов. Все файлы собраны в Release-конфигурации и не содержат оригинальных файлов игры.",
+          dl_title: "Скачать Ratopia Co-op Mod v1.3.0",
+          dl_intro: "Обоим игрокам нужны RatopiaCoop и RatopiaUnitBrain версии 1.3.0. Для обновления выберите Plugins-Only. Для первой установки подойдут установщик или полный архив. Перед установкой закройте игру.",
           dl_badge_rec: "Рекомендуется",
           dl_1_t: "1. Автоматический установщик",
           dl_1_d: "Самый простой способ для Windows: сам найдёт папку с игрой и установит BepInEx 5.4.23.2 вместе с обоими плагинами (RatopiaUnitBrain и RatopiaCoop).",
@@ -1166,10 +1182,11 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           dl_3_t: "3. Только оба плагина",
           dl_3_d: "Подойдёт, если BepInEx 5.4.x (x64) уже установлен в папке игры. Внутри только RatopiaCoop, LiteNetLib и RatopiaUnitBrain.",
           dl_3_b: "Скачать Plugins-Only .zip",
-          dl_4_t: "4. Только RatopiaUnitBrain",
-          dl_4_d: "Отдельная библиотека-модуль: единый реестр юнитов и животных, перехват маршрутов и задач на хосте и режим марионетки RemotePuppet.",
+          dl_4_t: "4. Отдельные компоненты",
+          dl_4_d: "Для разработчиков и ручной установки по частям. Для совместной игры нужны оба плагина. В архив RatopiaCoop входит LiteNetLib.",
+          dl_4_c: "Скачать RatopiaCoop .zip",
           dl_4_b: "Скачать UnitBrain .zip",
-          sha_summary: "Контрольные суммы SHA-256 файлов релиза v1.1.2",
+          sha_summary: "Контрольные суммы SHA-256 файлов релиза v1.3.0",
           sha_aria: "Контрольные суммы SHA-256",
           feat_title: "Что синхронизируется в кооперативе",
           feat_intro: "Хост выступает авторитетным сервером симуляции, а клиент подключается с отдельной Королевой, загружает текущий мир хоста и взаимодействует с колонией без рассинхрона.",
@@ -1187,7 +1204,7 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           f6_d: "Поиск серверов в локальной сети (LAN Discovery), подключение по IP/VPN, чат с блокировкой горячих клавиш игры и потоковая передача сейва при входе.",
           inst_title: "Установка, управление и запуск по сети",
           inst_steps_t: "Пошаговый запуск",
-          inst_s1: "Скачайте RatopiaCoop-Installer-v1.1.2.exe и укажите папку игры, либо распакуйте RatopiaCoop-Full-BepInEx-v1.1.2.zip прямо в корень Ratopia/ (рядом с Ratopia.exe).",
+          inst_s1: "Скачайте RatopiaCoop-Installer-v1.3.0.exe и укажите папку игры, либо распакуйте RatopiaCoop-Full-BepInEx-v1.3.0.zip прямо в корень Ratopia/ (рядом с Ratopia.exe).",
           inst_s2: "Запустите игру у обоих игроков — при запуске откроется консоль BepInEx и статус мода.",
           inst_s3: "Хост: создайте новый мир или загрузите сохранение → нажмите F9 → выберите «Start Server (Host)».",
           inst_s4: "Клиент: находясь в главном меню, нажмите F9 → «Find LAN Servers» или введите IP хоста (локальный или из Radmin VPN / Hamachi) → «Connect».",
@@ -1201,6 +1218,11 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           ctrl_r3: "Возродить павшего союзника рядом (удерживать / взаимодействовать)",
           build_cap: "Сборка из исходников (.NET SDK 6.0+):",
           cl_title: "История изменений (Changelog)",
+          cl_130_t: "v1.3.0 Final — общий мир, исследования и прогресс напарника",
+          cl_130_1: "Хост передаёт объёмы воды, прочность объектов карты, потребности жителей и налоги по отдельным законам. Исправлена сверка рабочих мест и предметов на земле.",
+          cl_130_2: "Напарник управляет очередью исследований без двойного списания очков, отдаёт приказы на перемещение и оборону и видит результаты событий. Выбор и награды остаются у хоста.",
+          cl_130_3: "При отключении второго игрока хост сохраняет его последний подтверждённый прогресс и оставляет груз в мире. Исправлены повторная загрузка города и синхронизация времени на паузе.",
+          cl_130_4: "Установите оба плагина версии 1.3.0 на обоих ПК. Более ранние версии несовместимы по сети.",
           cl_121_t: "v1.2.1 (Pre-release) — Исправление 23 багов из Issue #6 (законы, HUD, наука, погода, храмы, тюрьмы, враги)",
           cl_121_1: "Законы, налоги, процветание и HUD: убран баг с пропаданием HUD после выхода из PolicyUI; клиенту добавлен просмотр законов и сбор налогов (RequestTaxCollect 0x2B), синхронизированы PolicySync (0x61), ProsRewardSync (0x62), разблокировки построек на новом уровне и баланс/налоги жителей.",
           cl_121_2: "Наука, погода, смена дня и мастерские: добавлены ResearchQueueSync (0x5F), синхронизация WeatherState / DarkCloud в TimeSync, защита ProcessDayChange от пустых/битых животных, фикс рецептов мастерской (MasonryInfo / BI_MasonryUI) и сверка MasterId / UnitUnBatch.",
@@ -1252,7 +1274,7 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           q3_t: "Где находятся логи при ошибке или рассинхронизации?",
           q3_a: "Основной журнал плагинов находится в файле Ratopia/BepInEx/LogOutput.log, а журнал движка Unity — в %LOCALAPPDATA%Low\\Cassel Games\\Ratopia\\Player.log. При обращении в GitHub Issues приложите логи обоих игроков.",
           bug_title: "Нашли баг или рассинхрон? Напишите нам!",
-          bug_desc: "Мод активно развивается — если вы столкнулись с ошибкой, вылетом или рассинхронизацией, пожалуйста, сообщите об этом (по возможности приложив логи Host и Client из BepInEx/LogOutput.log). Мы будем оперативно исправлять все найденные баги в новых обновлениях.",
+          bug_desc: "После финального релиза обновления будут выходить только по баг-репортам. Укажите версии игры и мода, шаги для повторения и что видел каждый игрок. По возможности приложите BepInEx/LogOutput.log с обоих ПК, удалив личные данные.",
           bug_btn_gh: "Сообщить о баге на GitHub",
           bug_btn_nx: "Написать в Bugs на Nexus Mods",
           footer_copy: "Ratopia Co-op Mod (Ратопия Кооп) · Лицензия MIT · Автор: kortonit · Неофициальный фанатский мод",
@@ -1271,13 +1293,13 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           nav_install: "Install",
           nav_changelog: "Changelog",
           nav_faq: "FAQ",
-          pill_ver: "Release v1.1.2 (Pre-release v1.2.1)",
+          pill_ver: "Final release 1.3.0",
           pill_players: "2 Players · LAN / VPN",
           hero_title: "Ratopia Co-op Mod — Real-Time 2-Player Multiplayer",
-          hero_lead: "Cooperative multiplayer mod for Ratopia (Cassel Games) enabling 2-player gameplay over LAN, virtual LAN tools (Radmin VPN, Hamachi, ZeroTier, Tailscale), or direct IP on UDP port 7777.",
+          hero_lead: "Play as two Queens and build a city together in Ratopia over LAN, VPN or direct IP. Version 1.3.0 completes the planned synchronization work across all areas of co-op. Future updates will only address reported bugs.",
           hero_cta_exe: "Download Installer (.exe)",
           hero_cta_zip: "Full BepInEx Pack (.zip)",
-          hero_cta_rel: "Pre-release v1.2.1 / All Releases",
+          hero_cta_rel: "What’s new in 1.3.0",
           specs_title: "Technical & Network Specs",
           spec_players_k: "Queens",
           spec_players_v: "Host (777) + Client (778)",
@@ -1288,8 +1310,8 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           spec_save_v: "Live Save Stream (16 KB)",
           spec_engine_k: "Game Runtime",
           spec_keys_k: "Hotkeys",
-          dl_title: "Download Ratopia Co-op Mod v1.1.2",
-          dl_intro: "Pick the Windows guided installer or one of three manual zip packages. All binaries are built in Release mode and contain zero copyrighted Ratopia game files.",
+          dl_title: "Download Ratopia Co-op Mod v1.3.0",
+          dl_intro: "Both players need RatopiaCoop and RatopiaUnitBrain 1.3.0. Choose Plugins-Only to update or use the installer or full pack for a clean install. Close the game first.",
           dl_badge_rec: "Recommended",
           dl_1_t: "1. Windows Auto-Installer",
           dl_1_d: "Easiest option for Windows: auto-detects your Ratopia folder and installs BepInEx 5.4.23.2 together with both mod plugins (RatopiaUnitBrain and RatopiaCoop).",
@@ -1302,10 +1324,11 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           dl_3_t: "3. Both Plugins Only",
           dl_3_d: "Best if BepInEx 5.4.x (x64) is already installed or when upgrading an existing setup. Contains RatopiaCoop, LiteNetLib, and RatopiaUnitBrain.",
           dl_3_b: "Download Plugins-Only .zip",
-          dl_4_t: "4. RatopiaUnitBrain Only",
-          dl_4_d: "Standalone AI & entity replication library for modders: O(1) unit registry, host path/task sensors, and smooth client RemotePuppet execution.",
+          dl_4_t: "4. Individual components",
+          dl_4_d: "For developers and manual setups. Co-op requires both plugins. The RatopiaCoop archive includes LiteNetLib.",
+          dl_4_c: "Download RatopiaCoop .zip",
           dl_4_b: "Download UnitBrain .zip",
-          sha_summary: "SHA-256 Checksums for v1.1.2 Release Files",
+          sha_summary: "SHA-256 Checksums for v1.3.0 Release Files",
           sha_aria: "SHA-256 checksums",
           feat_title: "Synchronized Gameplay Systems",
           feat_intro: "The host runs authoritative world simulation while the client spawns as a second Queen, streams the live colony save on join, and plays together in real time.",
@@ -1323,7 +1346,7 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           f6_d: "Automatic LAN server broadcast discovery, direct IP/VPN connect, chat window with gameplay hotkey suppression, and chunked save transfer on connect.",
           inst_title: "Installation, Controls & Quickstart",
           inst_steps_t: "How to Host & Join",
-          inst_s1: "Run RatopiaCoop-Installer-v1.1.2.exe (or extract RatopiaCoop-Full-BepInEx-v1.1.2.zip directly into your Ratopia/ folder next to Ratopia.exe).",
+          inst_s1: "Run RatopiaCoop-Installer-v1.3.0.exe (or extract RatopiaCoop-Full-BepInEx-v1.3.0.zip directly into your Ratopia/ folder next to Ratopia.exe).",
           inst_s2: "Launch Ratopia on both PCs — the BepInEx console and co-op status overlay confirm the mod loaded.",
           inst_s3: "Host: Create or load any save in-game → press F9 → click 'Start Server (Host)'.",
           inst_s4: "Client: From the main menu press F9 → click 'Find LAN Servers' or enter the host's LAN/VPN IP address → click 'Connect'.",
@@ -1337,6 +1360,11 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           ctrl_r3: "Revive a downed partner when standing nearby",
           build_cap: "Build from source (.NET SDK 6.0+):",
           cl_title: "Changelog",
+          cl_130_t: "v1.3.0 Final — shared world, research and Player 2 progress",
+          cl_130_1: "The host syncs water levels, map object damage, citizen needs and taxes by law. Fixed mismatches in workplace assignments and items on the ground.",
+          cl_130_2: "Player 2 can manage the research queue without double charges, issue move and defend orders and see event results. The host still handles choices and rewards.",
+          cl_130_3: "When Player 2 leaves, the host saves their latest confirmed progress and drops their cargo on the ground. Fixed world reloads and clock sync during pauses.",
+          cl_130_4: "Install both plugins at version 1.3.0 on both PCs. Earlier versions cannot connect.",
           cl_121_t: "v1.2.1 (Pre-release) — 23 Bug Fixes from Issue #6 (Policies, HUD, Research, Weather, Shrines, Prisons, Enemies)",
           cl_121_1: "Policies, taxes, prosperity & HUD: fixed permanent HUD loss on PolicyUI exit, added Client read-only PolicyUI & TaxExecution (RequestTaxCollect 0x2B), PolicySync (0x61), ProsRewardSync (0x62), Prosperity building unlocks, and citizen gold/grade/tax sync.",
           cl_121_2: "Research queues, weather, day rollover & workshops: added ResearchQueueSync (0x5F), Host WeatherState/DarkCloud sync, ProcessDayChange null-animal safety, cross-version MasonryInfo/BI_MasonryUI recipe fix, MasterId reconciliation, and UnitUnBatch.",
@@ -1388,7 +1416,7 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           q3_t: "Where can I find log files if something goes wrong?",
           q3_a: "Mod and BepInEx logs are written to Ratopia/BepInEx/LogOutput.log, and Unity engine logs are in %LOCALAPPDATA%Low\\Cassel Games\\Ratopia\\Player.log. Please attach both Host and Client logs when opening a GitHub issue.",
           bug_title: "Found a Bug or Desync? Let Us Know!",
-          bug_desc: "We are actively improving the mod — if you run into any bug, crash, or desync, please report it (ideally with both Host and Client BepInEx/LogOutput.log files). We will fix reported issues promptly in upcoming updates.",
+          bug_desc: "Future updates will only address reported bugs. Include the game and mod versions, steps to reproduce and what each player saw. If possible, attach BepInEx/LogOutput.log from both PCs after removing personal information.",
           bug_btn_gh: "Report a Bug on GitHub",
           bug_btn_nx: "Post on Nexus Mods Bugs",
           footer_copy: "Ratopia Co-op Mod · MIT License · Created by kortonit · Unofficial community mod",
@@ -1407,13 +1435,13 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           nav_install: "安装教程",
           nav_changelog: "更新日志",
           nav_faq: "常见问题",
-          pill_ver: "版本 v1.1.2 (测试版 v1.2.1)",
+          pill_ver: "最终版 1.3.0",
           pill_players: "双人合作 · 局域网 / VPN",
           hero_title: "Ratopia 鼠托邦双人联机模组 (Co-op Mod)",
-          hero_lead: "专为生存城市建造游戏《鼠托邦 (Ratopia)》打造的双人实时合作联机模组。支持局域网 (LAN)、虚拟局域网 (Radmin VPN / Hamachi / ZeroTier / Tailscale) 或公网直连（UDP 端口 7777）。",
+          hero_lead: "通过局域网、VPN 或 IP 直连，与好友各自操控一位女王，共建《鼠托邦》的城市。1.3.0 已完成双人合作各个方面的预定同步工作。今后仅根据玩家反馈修复错误。",
           hero_cta_exe: "下载自动安装器 (.exe)",
           hero_cta_zip: "下载完整整合包 (.zip)",
-          hero_cta_rel: "Pre-release v1.2.1 / 全部版本",
+          hero_cta_rel: "1.3.0 更新内容",
           specs_title: "联机与技术规格",
           spec_players_k: "双女王系统",
           spec_players_v: "主机 (777) + 客户端 (778)",
@@ -1424,8 +1452,8 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           spec_save_v: "入房自动传输存档 (16 KB)",
           spec_engine_k: "游戏引擎",
           spec_keys_k: "快捷键",
-          dl_title: "下载 Ratopia Co-op Mod v1.1.2",
-          dl_intro: "可选择 Windows 自动安装器或三种手动压缩包。所有版本均以 Release 模式编译，不含任何《鼠托邦》原版游戏文件。",
+          dl_title: "下载 Ratopia Co-op Mod v1.3.0",
+          dl_intro: "双方均须安装 1.3.0 版 RatopiaCoop 和 RatopiaUnitBrain。升级请选择 Plugins-Only，首次安装请使用安装器或完整整合包。安装前请关闭游戏。",
           dl_badge_rec: "推荐使用",
           dl_1_t: "1. Windows 自动安装器",
           dl_1_d: "最省心的安装方式：自动识别游戏路径，一键部署 BepInEx 5.4.23.2 与两个核心模组插件（RatopiaUnitBrain 和 RatopiaCoop）。",
@@ -1438,10 +1466,11 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           dl_3_t: "3. 仅双插件压缩包",
           dl_3_d: "适合已安装 BepInEx 5.4.x (x64) 或需要升级模组的用户。仅包含 RatopiaCoop、LiteNetLib 与 RatopiaUnitBrain。",
           dl_3_b: "下载双插件 .zip",
-          dl_4_t: "4. 仅 RatopiaUnitBrain",
-          dl_4_d: "独立的 AI 与实体同步核心库：O(1) 单位注册表、主机路径/任务传感器，以及客户端 RemotePuppet 平滑插值控制。",
+          dl_4_t: "4. 单独下载组件",
+          dl_4_d: "供开发者或手动安装使用。双人联机需要同时安装两个插件。RatopiaCoop 压缩包包含 LiteNetLib。",
+          dl_4_c: "下载 RatopiaCoop .zip",
           dl_4_b: "下载 UnitBrain .zip",
-          sha_summary: "v1.1.2 发布文件 SHA-256 校验值",
+          sha_summary: "v1.3.0 发布文件 SHA-256 校验值",
           sha_aria: "SHA-256 校验值",
           feat_title: "多人合作同步内容",
           feat_intro: "主机负责世界模拟与 AI 演算，客户端以第二位女王身份加入并自动接收主机实时存档，实现低延迟稳定联机。",
@@ -1459,7 +1488,7 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           f6_d: "支持局域网自动扫描房间 (LAN Discovery)、IP/VPN 直连、防快捷键误触的游戏内聊天框以及进房自动流式传输主机存档。",
           inst_title: "安装、按键与联机步骤",
           inst_steps_t: "快速联机步骤",
-          inst_s1: "运行 RatopiaCoop-Installer-v1.1.2.exe 选择游戏目录，或将 RatopiaCoop-Full-BepInEx-v1.1.2.zip 直接解压到 Ratopia/ 根目录（Ratopia.exe 同级）。",
+          inst_s1: "运行 RatopiaCoop-Installer-v1.3.0.exe 选择游戏目录，或将 RatopiaCoop-Full-BepInEx-v1.3.0.zip 直接解压到 Ratopia/ 根目录（Ratopia.exe 同级）。",
           inst_s2: "双方启动游戏——若看到 BepInEx 控制台和模组状态提示，说明加载成功。",
           inst_s3: "主机：创建新世界或读取存档 → 按 F9 → 点击 «Start Server (Host)» 开启房间。",
           inst_s4: "客户端：在主菜单按 F9 → 点击 «Find LAN Servers» 搜索房间，或输入主机 IP（局域网或 Radmin VPN / Hamachi 地址）→ 点击 «Connect»。",
@@ -1473,6 +1502,11 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           ctrl_r3: "靠近倒地队友时救援复活",
           build_cap: "从源码编译（需要 .NET SDK 6.0+）：",
           cl_title: "更新日志 (Changelog)",
+          cl_130_t: "v1.3.0 最终版 — 世界同步、科研队列与二号玩家进度",
+          cl_130_1: "主机同步水量、地图物体耐久度、居民需求及各项法令的税额。修复工作分配和地面物品不同步的问题。",
+          cl_130_2: "二号玩家可以管理科研队列、下达移动和防守命令并查看事件结果。重复请求不会重复扣除科研点数。主机负责事件选择和奖励发放。",
+          cl_130_3: "二号玩家断开连接时，主机会保存其最后确认的进度，携带的物资会掉落在地上。修复了重新载入世界和暂停时时钟同步的问题。",
+          cl_130_4: "双方均须将两个插件更新至 1.3.0。旧版本无法与新版联机。",
           cl_121_t: "v1.2.1 (Pre-release) — 修复 Issue #6 的 23 项问题（法案、HUD、科研、天气、神龛、监狱与敌人）",
           cl_121_1: "法案、税收、繁荣度与 HUD：修复关闭 PolicyUI 后 HUD 永久消失的问题；开放客户端只读查看法案与征税 (RequestTaxCollect 0x2B)，并同步 PolicySync (0x61)、ProsRewardSync (0x62)、繁荣度建筑解锁及鼠民金币/阶层/待缴税额。",
           cl_121_2: "科研队列、天气、换日防护与工坊：新增 ResearchQueueSync (0x5F)、天气与黑云同步、换日空动物防护、兼容双版本的工坊配方修复 (MasonryInfo / BI_MasonryUI) 以及工作分配 MasterId / UnitUnBatch 同步。",
@@ -1524,7 +1558,7 @@ dotnet build coop/RatopiaCoop.csproj</code></pre>
           q3_t: "遇到报错或不同步时在哪里查看日志？",
           q3_a: "模组主日志位于 Ratopia/BepInEx/LogOutput.log，Unity 引擎日志位于 %LOCALAPPDATA%Low\\Cassel Games\\Ratopia\\Player.log。提交 GitHub Issue 时请附上主机与客户端双方日志。",
           bug_title: "遇到 Bug 或不同步？欢迎反馈给我们！",
-          bug_desc: "模组仍在持续完善中——如果遇到报错、崩溃或同步异常，请及时向我们反馈（方便的话请附上主机和客户端的 BepInEx/LogOutput.log 日志）。我们会在后续更新中第一时间修复。",
+          bug_desc: "最终版发布后，仅根据玩家报告修复错误。请提供游戏和模组版本、复现步骤及双方看到的现象。如有可能，请移除个人信息后附上双方的 BepInEx/LogOutput.log 日志。",
           bug_btn_gh: "前往 GitHub 提交 Bug",
           bug_btn_nx: "前往 Nexus Mods Bugs 反馈",
           footer_copy: "Ratopia Co-op Mod · MIT 开源协议 · 作者：kortonit · 非官方玩家社区模组",
