@@ -4,7 +4,7 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>RatopiaCoop</AssemblyName>
     <Product>RatopiaCoop</Product>
-    <Version>1.3.0</Version>
+    <Version>1.3.1</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
@@ -19,6 +19,10 @@
 
   <!-- Game and BepInEx References -->
   <ItemGroup>
+    <Reference Include="Utility.Savable.SavableData">
+      <HintPath>../Ratopia/Ratopia_Data/Managed/Utility.Savable.SavableData.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="Assembly-CSharp">
       <HintPath>..\Ratopia\Ratopia_Data\Managed\Assembly-CSharp.dll</HintPath>
       <Private>false</Private>

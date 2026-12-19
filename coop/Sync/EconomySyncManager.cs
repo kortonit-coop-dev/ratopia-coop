@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.Serialization;
-using System.Runtime.Serialization.Formatters.Binary;
 using CasselGames.Audio;
 using HarmonyLib;
 using I2.Loc;
@@ -242,21 +241,17 @@ namespace RatopiaCoop.Sync
 
             int hash = ComputePolicyHash(p);
             if (hash == _lastPolicyHash) return;
-            _lastPolicyHash = hash;
 
             try
             {
                 var data = new Policy_Data(p);
-                byte[] payload;
-                using (var ms = new MemoryStream())
-                {
-                    new BinaryFormatter().Serialize(ms, data);
-                    payload = ms.ToArray();
-                }
-
+                byte[] payload = SnapshotCodec.EncodePolicy(data);
+                if (payload.Length > SnapshotCodec.MaxPolicyPacket)
+                    throw new InvalidDataException("Policy packet too large.");
                 NetDataWriter writer = new NetDataWriter();
-                writer.PutBytesWithLength(payload);
+                writer.Put(payload);
                 CoopNetManager.Instance.SendPacket(PacketType.PolicySync, writer, DeliveryMethod.ReliableOrdered);
+                _lastPolicyHash = hash;
             }
             catch (Exception ex)
             {
@@ -326,15 +321,13 @@ namespace RatopiaCoop.Sync
 
             try
             {
-                byte[] payload = reader.GetBytesWithLength();
-                if (payload == null || payload.Length == 0) return;
-
-                Policy_Data? data;
-                using (var ms = new MemoryStream(payload))
-                {
-                    data = new BinaryFormatter().Deserialize(ms) as Policy_Data;
-                }
-                if (data == null) return;
+                if (reader.AvailableBytes > SnapshotCodec.MaxPolicyPacket) return;
+                var data = SnapshotCodec.DecodePolicy(reader.GetRemainingBytes());
+                if (data.List_TaxPresetDB == null || data.List_ComPresetDB == null ||
+                    data.List_WelPresetDB == null || data.List_LaborPresetDB == null ||
+                    data.List_TaxPresetDB.Contains(null) || data.List_ComPresetDB.Contains(null) ||
+                    data.List_WelPresetDB.Contains(null) || data.List_LaborPresetDB.Contains(null))
+                    throw new InvalidDataException("Incomplete policy settings.");
 
                 IsApplyingRemotePolicy = true;
                 for (int i = p.List_TaxPresetDB.Count - 1; i >= 0; i--)

@@ -1,9 +1,6 @@
 using System;
 using System.Collections;
-using System.Diagnostics;
 using System.IO;
-using System.IO.Compression;
-using System.Runtime.Serialization.Formatters.Binary;
 using LiteNetLib;
 using LiteNetLib.Utils;
 using RatopiaCoop.Network;
@@ -291,48 +288,13 @@ namespace RatopiaCoop.Sync
                 Plugin.Log.LogInfo("[SaveTransferManager] World paused. Capturing current D_Data state in memory...");
                 PlayDataMgr.Instance.Save();
 
-                // 2. Serialize D_Data into an in-memory .zip archive without touching SaveFile/PlayFile or user AutoSaves!
-                byte[]? zipBytes = SerializeGameDataToZipBytes(PlayDataMgr.Instance.m_GameData);
-                if (zipBytes != null && zipBytes.Length > 0)
-                {
-                    SendSaveDataChunks(zipBytes);
-                }
-                else
-                {
-                    Plugin.Log.LogError("[SaveTransferManager] Failed to serialize D_Data into memory zip.");
-                    FailTransfer("Could not serialize world snapshot.");
-                }
+                // Network snapshots never enter the native save-file reader.
+                SendSaveDataChunks(SnapshotCodec.EncodeWorld(PlayDataMgr.Instance.m_GameData));
             }
             catch (Exception ex)
             {
                 Plugin.Log.LogError($"[SaveTransferManager] Error during save transfer: {ex}");
                 FailTransfer("Could not send world snapshot.");
-            }
-        }
-
-        private static byte[]? SerializeGameDataToZipBytes(D_Data gameData)
-        {
-            try
-            {
-                using (var memoryStream = new MemoryStream())
-                {
-                    using (var archive = new ZipArchive(memoryStream, ZipArchiveMode.Create, leaveOpen: true))
-                    {
-                        string cityName = string.IsNullOrEmpty(gameData.FileName) ? "CoopKingdom" : gameData.FileName;
-                        var entry = archive.CreateEntry($"{cityName}_0_CoopSync.dat", System.IO.Compression.CompressionLevel.Optimal);
-                        using (var entryStream = entry.Open())
-                        {
-                            var formatter = new BinaryFormatter();
-                            formatter.Serialize(entryStream, gameData);
-                        }
-                    }
-                    return memoryStream.ToArray();
-                }
-            }
-            catch (Exception ex)
-            {
-                Plugin.Log.LogError($"[SaveTransferManager] Exception in SerializeGameDataToZipBytes: {ex}");
-                return null;
             }
         }
 
@@ -464,16 +426,15 @@ namespace RatopiaCoop.Sync
 
         private void ApplyDownloadedSave(byte[] saveBytes)
         {
-            string tempZipPath = Path.Combine(Path.GetTempPath(), $"Ratopia_Coop_Sync_{Process.GetCurrentProcess().Id}.zip");
+            string worldPath = Path.Combine(Path.GetTempPath(), $"Ratopia_Coop_{Guid.NewGuid():N}.snapshot");
             try
             {
-                D_Data? loadedData = ExtractDataFromZipBytes(saveBytes);
-                if (loadedData != null)
+                D_Data loadedData = SnapshotCodec.DecodeWorld(saveBytes);
+                if (loadedData.SystemData != null && loadedData.m_Queen != null)
                 {
-                    File.WriteAllBytes(tempZipPath, saveBytes);
                     IsClientWorld = true;
                     PendingClientWorldData = loadedData;
-                    PendingClientWorldPath = tempZipPath;
+                    PendingClientWorldPath = worldPath;
 
                     Plugin.Log.LogInfo($"[SaveTransferManager] D_Data deserialized from memory (File='{loadedData.FileName}', Dir='{loadedData.DirectoryName}', Day={loadedData.SystemData?.m_Day ?? -1})! Loading host world into PlayDataMgr...");
 
@@ -489,12 +450,12 @@ namespace RatopiaCoop.Sync
                     PlayTimeCounter.Deactivate();
 
                     SaveLoadAsyncData.Data = loadedData;
-                    SaveLoadAsyncData.FilePath = tempZipPath;
+                    SaveLoadAsyncData.FilePath = worldPath;
                     SaveLoadAsyncData.Message = SaveLoadConfigure.TypeSaveLoadResult.Success;
                     SaveLoadAsyncData.IsFileLoading = false;
 
                     PlayDataMgr.Instance.LoadData(loadedData);
-                    PlayDataMgr.Instance.LastDataFilePath = tempZipPath;
+                    PlayDataMgr.Instance.LastDataFilePath = worldPath;
                     PlayDataMgr.Instance.m_SO_Data = null;
                     PlayDataMgr.Instance.IsSpaceOut = false;
                     PlayDataMgr.Instance.IsLoadGame = true;
@@ -514,11 +475,11 @@ namespace RatopiaCoop.Sync
                     }
 
                     // Wait until scene is loaded and GameMgr + LoadMgr.LoadSettingC are completely ready, then notify host
-                    StartCoroutine(WaitForSceneLoadedAndNotify(tempZipPath, _transferId));
+                    StartCoroutine(WaitForSceneLoadedAndNotify(_transferId));
                 }
                 else
                 {
-                    Plugin.Log.LogError("[SaveTransferManager] Failed to deserialize .dat from downloaded save bytes.");
+                    Plugin.Log.LogError("[SaveTransferManager] Incomplete network world snapshot.");
                     FailTransfer("Invalid world snapshot.");
                 }
             }
@@ -529,38 +490,10 @@ namespace RatopiaCoop.Sync
             }
         }
 
-        private static D_Data? ExtractDataFromZipBytes(byte[] zipBytes)
-        {
-            try
-            {
-                using (var memoryStream = new MemoryStream(zipBytes))
-                using (var archive = new ZipArchive(memoryStream, ZipArchiveMode.Read))
-                {
-                    foreach (var entry in archive.Entries)
-                    {
-                        if (entry.FullName.EndsWith(".dat", StringComparison.OrdinalIgnoreCase))
-                        {
-                            Plugin.Log.LogInfo($"[SaveTransferManager] Found save entry: '{entry.FullName}' ({entry.Length} bytes). Deserializing...");
-                            using (var stream = entry.Open())
-                            {
-                                var formatter = new BinaryFormatter();
-                                return (D_Data)formatter.Deserialize(stream);
-                            }
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Plugin.Log.LogError($"[SaveTransferManager] Exception in ExtractDataFromZipBytes: {ex}");
-            }
-            return null;
-        }
-
         private bool CurrentTransfer(int token) => IsTransferring && token == _transferId &&
             CoopNetManager.Instance != null && CoopNetManager.Instance.IsClientActive;
 
-        private IEnumerator WaitForSceneLoadedAndNotify(string tempZipPath, int token)
+        private IEnumerator WaitForSceneLoadedAndNotify(int token)
         {
             // Wait using unscaled realtime (since Time.timeScale may be 0f during pause)
             // until GameScene is active AND MakeMapC + LoadMgr.LoadSettingC (PlayDataMgr.Instance.IsLoadGame) have 100% finished
@@ -580,19 +513,6 @@ namespace RatopiaCoop.Sync
 
             // Extra 0.3s realtime settle buffer after LoadSettingC finishes
             yield return new WaitForSecondsRealtime(0.3f);
-
-            if (!CurrentTransfer(token)) yield break;
-            try
-            {
-                if (File.Exists(tempZipPath))
-                {
-                    File.Delete(tempZipPath);
-                }
-            }
-            catch
-            {
-                // Ignore temp file cleanup errors
-            }
 
             if (!CurrentTransfer(token)) yield break;
             ClearPendingClientWorld();
